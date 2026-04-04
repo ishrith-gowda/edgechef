@@ -139,7 +139,7 @@ EdgeChef utilizes NVIDIA's edge computing stack. Each SDK component has an assig
 │  ┌─────────────────────────────────────────────────────────────┐ │
 │  │                     Jetson Zoo Containers                    │ │
 │  │                        [Ishrith]                             │ │
-│  │   NanoVLM | Llama3.2-3B | piper-tts | OpenCV | FFmpeg        │ │
+│  │   NanoVLM | Qwen2.5-1.5B | piper-tts | OpenCV | FFmpeg       │ │
 │  └─────────────────────────────────────────────────────────────┘ │
 │                                                                   │
 │  ┌─────────────────┐    ┌─────────────────┐                      │
@@ -859,13 +859,13 @@ python3 -c "from nano_llm import NanoLLM; ..."
 | **Estimated Time** | 2-3 hours |
 
 **Description:**
-Pull TRT-LLM container, load Llama 3.2 3B INT4, and verify text generation works. Document memory usage and latency.
+Pull TRT-LLM container, load Qwen2.5-1.5B-Instruct INT4, and verify text generation works. Document memory usage and latency.
 
 **Acceptance Criteria:**
 - [ ] Container pulled and running
-- [ ] Llama 3.2 3B loaded with INT4 quantization
+- [ ] Qwen2.5-1.5B-Instruct loaded with INT4 quantization
 - [ ] Test generation produces coherent text
-- [ ] GPU memory usage < 5GB (leaves room for VLM)
+- [ ] GPU memory usage < 1GB (leaves room for VLM + CV models)
 - [ ] Inference latency < 2 seconds for 100 tokens
 - [ ] Container startup documented
 
@@ -888,7 +888,7 @@ class LLMWrapper:
     
     def __init__(
         self,
-        model_name: str = "llama-3.2-3b-instruct",
+        model_name: str = "qwen2.5-1.5b-instruct",
         quantization: str = "int4",
         max_tokens: int = 256,
     ) -> None:
@@ -920,11 +920,11 @@ class LLMWrapper:
 
 **Memory Budget:**
 - VLM: ~2-3 GB
-- LLM: ~4-5 GB
+- LLM: ~0.75 GB (Qwen2.5-1.5B INT4)
 - CV Detector: ~0.5 GB
 - System overhead: ~0.5 GB
 - Total available: 8 GB
-- Target usage: < 7 GB (leave buffer)
+- Target usage: < 4.75 GB (3.25 GB buffer for multi-model)
 
 ---
 
