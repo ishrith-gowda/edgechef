@@ -1,12 +1,14 @@
+"""model configuration: loads VLM and LLM settings from configs/settings.yaml."""
+
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-import yaml  # type: ignore[import]
+import yaml  # type: ignore[import-untyped]
 
-DEFAULT_CONFIG_PATH = Path(__file__).resolve().parents[2] / "configs" / "settings.yaml"
+DEFAULT_CONFIG_PATH = Path(__file__).resolve().parents[3] / "configs" / "settings.yaml"
 DEFAULT_VLM_COMMAND = [
     "python3",
     "-m",
@@ -29,30 +31,44 @@ DEFAULT_LLM_COMMAND = [
 
 @dataclass
 class VLMConfig:
+    """configuration for the VLM container."""
+
     name: str
     container: str
-    container_command: list[str]
+    container_command: list[str] = field(default_factory=list)
     max_tokens: int = 100
 
 
 @dataclass
 class LLMConfig:
+    """configuration for the LLM container."""
+
     name: str
     container: str
-    container_command: list[str]
+    container_command: list[str] = field(default_factory=list)
     max_tokens: int = 150
     temperature: float = 0.7
 
 
-def _normalize_command(command: Any) -> list[str]:
+def _normalize_command(command: Any) -> list[str]:  # noqa: ANN401
+    """coerce a command specification to a list of strings."""
     if isinstance(command, str):
         return command.split()
     if isinstance(command, list):
         return [str(item) for item in command]
-    raise ValueError("container_command must be a string or a list of strings")
+    msg = "container_command must be a string or a list of strings"
+    raise TypeError(msg)
 
 
 def load_model_config(config_path: Path | str = DEFAULT_CONFIG_PATH) -> dict[str, Any]:
+    """load VLM and LLM configuration from a YAML settings file.
+
+    args:
+        config_path: path to the settings YAML file
+
+    returns:
+        dict with ``vlm`` and ``llm`` keys mapping to config dataclasses
+    """
     path = Path(config_path)
     if not path.exists():
         raise FileNotFoundError(f"Model config not found: {path}")
@@ -67,14 +83,14 @@ def load_model_config(config_path: Path | str = DEFAULT_CONFIG_PATH) -> dict[str
 
     return {
         "vlm": VLMConfig(
-            name=vlm["name"],
-            container=vlm["container"],
+            name=vlm.get("name", "nanovlm"),
+            container=vlm.get("container", "dustynv/nano_llm:r36.2.0"),
             container_command=vlm_command,
             max_tokens=vlm.get("max_tokens", 100),
         ),
         "llm": LLMConfig(
-            name=llm["name"],
-            container=llm["container"],
+            name=llm.get("name", "llama-3.2-3b-int4"),
+            container=llm.get("container", "nvcr.io/nvidia/tensorrt-llm:latest"),
             container_command=llm_command,
             max_tokens=llm.get("max_tokens", 150),
             temperature=llm.get("temperature", 0.7),

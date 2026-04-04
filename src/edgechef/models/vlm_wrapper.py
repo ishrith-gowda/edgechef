@@ -1,3 +1,5 @@
+"""vlm wrapper: runs VLM inference via the Jetson AI Lab docker container."""
+
 from __future__ import annotations
 
 import json
@@ -6,23 +8,40 @@ import subprocess
 import tempfile
 from collections.abc import Sequence
 from pathlib import Path
-
-import cv2
-import numpy as np
+from typing import Any
 
 from .model_config import VLMConfig
 
 
 class VLMInferenceError(RuntimeError):
-    pass
+    """raised when VLM container inference fails."""
 
 
 class VLMWrapper:
-    def __init__(self, config: VLMConfig, work_dir: str | Path = Path.cwd()):
-        self.config = config
-        self.work_dir = Path(work_dir).resolve()
+    """wraps a VLM docker container for frame-to-caption inference.
 
-    def infer(self, image: str | Path | np.ndarray, prompt: str | None = None) -> str:
+    accepts images as file paths or numpy arrays, writes them to a
+    temporary directory, invokes the container, and parses the output.
+
+    args:
+        config: VLM container configuration
+        work_dir: host directory for temporary files
+    """
+
+    def __init__(self, config: VLMConfig, work_dir: str | Path | None = None) -> None:
+        self.config = config
+        self.work_dir = Path(work_dir).resolve() if work_dir else Path.cwd()
+
+    def infer(self, image: str | Path | Any, prompt: str | None = None) -> str:
+        """run VLM inference on an image and return the caption.
+
+        args:
+            image: file path or numpy ndarray (BGR)
+            prompt: optional custom prompt for the VLM
+
+        returns:
+            caption text from the container
+        """
         with tempfile.TemporaryDirectory(dir=self.work_dir) as tmpdir:
             tmp_path = Path(tmpdir)
             input_path = self._write_image(image, tmp_path)
@@ -31,8 +50,16 @@ class VLMWrapper:
             self._run_container(command)
             return self._read_caption(output_path)
 
-    def _write_image(self, image: str | Path | np.ndarray, destination: Path) -> Path:
-        if isinstance(image, np.ndarray):
+    def _write_image(self, image: str | Path | Any, destination: Path) -> Path:
+        """persist the input image to *destination* for the container."""
+        try:
+            import numpy as np  # noqa: PLC0415
+        except ImportError:
+            np = None  # type: ignore[assignment]
+
+        if np is not None and isinstance(image, np.ndarray):
+            import cv2  # noqa: PLC0415
+
             image_path = destination / "input.png"
             if not cv2.imwrite(str(image_path), image):
                 raise VLMInferenceError("Failed to write image buffer to disk")
@@ -52,6 +79,7 @@ class VLMWrapper:
         output_path: Path,
         prompt: str | None,
     ) -> list[str]:
+        """assemble the full ``docker run`` command."""
         container_input = f"/workspace/{input_path.name}"
         container_output = f"/workspace/{output_path.name}"
         if not self.config.container_command:
@@ -82,8 +110,9 @@ class VLMWrapper:
         ]
 
     def _run_container(self, command: Sequence[str]) -> None:
+        """execute the docker command, raising on non-zero exit."""
         docker_executable = shutil.which("docker") or "docker"
-        process = subprocess.run(  # noqa: S607
+        process = subprocess.run(  # noqa: S603
             list(command),
             capture_output=True,
             text=True,
@@ -98,16 +127,17 @@ class VLMWrapper:
             )
 
     def verify_container_available(self) -> bool:
+        """check whether the container image exists locally."""
         docker_executable = shutil.which("docker") or "docker"
-        process = subprocess.run(  # nosec
+        process = subprocess.run(  # noqa: S603
             [docker_executable, "image", "inspect", self.config.container],
             capture_output=True,
             text=True,
-            executable=docker_executable,
         )
         return process.returncode == 0
 
     def _read_caption(self, output_path: Path) -> str:
+        """parse the container output file and extract the caption."""
         if not output_path.exists():
             raise VLMInferenceError(f"VLM output file was not written: {output_path}")
 
