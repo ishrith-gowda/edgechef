@@ -12,7 +12,6 @@ try:
     from edgechef.pipeline.caption_buffer import CaptionBuffer, TimestampedCaption
 except ImportError:
     # Fallback for development before pipeline module exists
-    from dataclasses import dataclass as TimestampedCaption  # type: ignore
     CaptionBuffer = Any  # type: ignore
 
 
@@ -161,7 +160,7 @@ class PromptBuilder:
         try:
             # Get captions from buffer (Vincent's implementation)
             captions = caption_buffer.get_all()
-            
+
             if not captions:
                 return "(No observations yet - camera initializing)"
 
@@ -202,7 +201,7 @@ class PromptBuilder:
             "boilover": "⚠️ SAFETY ALERT: Pot is boiling over. Reduce heat and move pot if needed!",
             "empty_pan": "⚠️ SAFETY ALERT: Empty pan on hot burner. Turn it off now to prevent damage!",
         }
-        
+
         return alerts.get(
             hazard_type.lower(),
             f"⚠️ SAFETY ALERT: {hazard_type} detected. Check your cooking area!",
