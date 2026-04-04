@@ -720,18 +720,18 @@ all ai-generated content must be:
 ```python
 def process_frame(frame: np.ndarray, timestamp: float) -> Caption:
     """process a single video frame and generate caption.
-    
+
     args:
         frame: bgr image array of shape (h, w, 3)
         timestamp: unix timestamp of frame capture
-        
+
     returns:
         caption object with text and metadata
-        
+
     raises:
         ValueError: if frame has invalid shape
         RuntimeError: if vlm inference fails
-        
+
     example:
         >>> frame = cv2.imread("test.jpg")
         >>> caption = process_frame(frame, time.time())

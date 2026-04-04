@@ -12,9 +12,9 @@
 
 ## changes made
 
-- [ ] 
-- [ ] 
-- [ ] 
+- [ ]
+- [ ]
+- [ ]
 
 ## research/references
 
@@ -24,7 +24,7 @@
 ## testing
 
 - [ ] unit tests added/updated
-- [ ] integration tests added/updated  
+- [ ] integration tests added/updated
 - [ ] manual testing performed (describe below)
 
 ### manual testing steps

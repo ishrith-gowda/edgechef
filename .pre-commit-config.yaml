@@ -22,11 +22,10 @@ repos:
     rev: v1.10.0
     hooks:
       - id: mypy
-        additional_dependencies: [types-all]
         args: [--ignore-missing-imports]
 
   - repo: https://github.com/trufflesecurity/trufflehog
-    rev: v3.77.0
+    rev: v3.94.2
     hooks:
       - id: trufflehog
         args: [--only-verified]
