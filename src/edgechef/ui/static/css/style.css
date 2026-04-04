@@ -1,0 +1,162 @@
+/* edgechef – dark-mode ui optimised for kitchen glanceability */
+
+:root {
+  --bg:          #0f0f0f;
+  --bg-card:     #1a1a1a;
+  --border:      #2a2a2a;
+  --text:        #f0f0f0;
+  --text-dim:    #9ca3af;
+  --text-muted:  #6b7280;
+  --accent:      #f97316;
+  --guidance:    #fbbf24;
+  --success:     #22c55e;
+  --alert-red:   #dc2626;
+  --alert-orange:#ea580c;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ------ header ------ */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+}
+.header-left, .header-right { display: flex; align-items: center; gap: 0.75rem; }
+.logo { font-size: 1.4rem; font-weight: 700; letter-spacing: 0.02em; color: var(--accent); }
+.status-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--text-muted);
+  transition: background 0.3s;
+}
+.status-dot.live { background: var(--success); box-shadow: 0 0 6px var(--success); }
+
+.icon-btn {
+  background: none; border: 1px solid var(--border); border-radius: 8px;
+  color: var(--text); font-size: 1.1rem; padding: 0.35rem 0.6rem;
+  cursor: pointer; transition: background 0.2s;
+}
+.icon-btn:hover { background: var(--border); }
+.icon-btn.muted { opacity: 0.4; }
+
+.btn-sm {
+  background: var(--accent); color: #fff; border: none; border-radius: 8px;
+  padding: 0.4rem 0.9rem; font-size: 0.8rem; font-weight: 600;
+  cursor: pointer; transition: opacity 0.2s;
+}
+.btn-sm:hover { opacity: 0.85; }
+
+/* ------ main grid ------ */
+main { flex: 1; padding: 1.25rem 1.5rem; overflow-y: auto; }
+
+.grid-main {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* ------ card ------ */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.25rem;
+}
+.card-label {
+  font-size: 0.7rem; text-transform: uppercase;
+  letter-spacing: 0.08em; color: var(--text-muted);
+  margin-bottom: 0.75rem;
+}
+
+/* guidance */
+.guidance-text {
+  font-size: 1.3rem; font-weight: 600;
+  line-height: 1.5; color: var(--guidance);
+  min-height: 3rem;
+}
+
+/* caption */
+.caption-text { font-size: 0.95rem; color: var(--text-dim); line-height: 1.5; min-height: 1.5rem; }
+
+/* camera */
+.camera-placeholder {
+  background: #111; border-radius: 8px;
+  aspect-ratio: 16/9; display: flex;
+  align-items: center; justify-content: center;
+  overflow: hidden;
+}
+.camera-msg { color: var(--text-muted); font-size: 0.85rem; }
+.camera-placeholder img { width: 100%; height: 100%; object-fit: cover; }
+
+/* recipe */
+.recipe-info { font-size: 0.9rem; line-height: 1.6; }
+.recipe-waiting { color: var(--text-muted); }
+
+/* diagnostics */
+.meta-row { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+.meta-item { font-size: 0.75rem; color: var(--text-muted); }
+.meta-item span { color: #d1d5db; font-variant-numeric: tabular-nums; }
+
+/* ------ alert banner ------ */
+.alert-banner {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 9999;
+  display: flex; align-items: center; gap: 1rem;
+  padding: 1rem 1.5rem;
+  color: #fff; font-weight: 600;
+  animation: alert-pulse 1.2s ease-in-out infinite;
+  transition: transform 0.3s ease;
+}
+.alert-banner.hidden { display: none; }
+.alert-banner.critical { background: var(--alert-red); }
+.alert-banner.warning  { background: var(--alert-orange); }
+
+.alert-icon { font-size: 1.6rem; flex-shrink: 0; }
+.alert-content { flex: 1; }
+.alert-title { font-size: 1.1rem; font-weight: 700; }
+.alert-message { font-size: 0.9rem; font-weight: 400; margin-top: 0.15rem; }
+.alert-dismiss {
+  background: none; border: none; color: rgba(255,255,255,0.8);
+  font-size: 1.6rem; cursor: pointer; line-height: 1;
+}
+.alert-dismiss:hover { color: #fff; }
+
+@keyframes alert-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.8; }
+}
+
+/* ------ footer ------ */
+footer {
+  display: flex; justify-content: space-between;
+  padding: 0.75rem 1.5rem;
+  font-size: 0.7rem; color: #374151;
+  border-top: 1px solid var(--border);
+}
+
+/* ------ update flash ------ */
+@keyframes flash {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+.updating { animation: flash 0.8s ease-in-out; }
+
+/* ------ responsive ------ */
+@media (max-width: 768px) {
+  .grid-main { grid-template-columns: 1fr; }
+  .guidance-text { font-size: 1.1rem; }
+  header { padding: 0.75rem 1rem; }
+  main { padding: 0.75rem 1rem; }
+}

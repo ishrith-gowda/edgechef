@@ -1,194 +1,68 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EdgeChef</title>
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+{% extends "base.html" %}
 
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: #0f0f0f;
-      color: #f0f0f0;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 2rem 1rem;
-    }
+{% block body %}
+  {# --- alert banner (hidden by default) --- #}
+  {% include "alerts.html" %}
 
-    header {
-      width: 100%;
-      max-width: 800px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 2rem;
-    }
-
-    header h1 {
-      font-size: 1.6rem;
-      font-weight: 700;
-      letter-spacing: 0.02em;
-      color: #f97316;
-    }
-
-    #status-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: #6b7280;
-      transition: background 0.3s;
-    }
-    #status-dot.live { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
-
-    .card {
-      width: 100%;
-      max-width: 800px;
-      background: #1a1a1a;
-      border: 1px solid #2a2a2a;
-      border-radius: 12px;
-      padding: 1.5rem;
-      margin-bottom: 1.25rem;
-    }
-
-    .card-label {
-      font-size: 0.7rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: #6b7280;
-      margin-bottom: 0.75rem;
-    }
-
-    #guidance-text {
-      font-size: 1.35rem;
-      font-weight: 600;
-      line-height: 1.5;
-      color: #fbbf24;
-      min-height: 2.5rem;
-    }
-
-    #caption-text {
-      font-size: 0.95rem;
-      color: #9ca3af;
-      line-height: 1.5;
-      min-height: 1.5rem;
-    }
-
-    .meta-row {
-      display: flex;
-      gap: 1.5rem;
-      flex-wrap: wrap;
-    }
-
-    .meta-item {
-      font-size: 0.75rem;
-      color: #6b7280;
-    }
-
-    .meta-item span {
-      color: #d1d5db;
-      font-variant-numeric: tabular-nums;
-    }
-
-    footer {
-      margin-top: auto;
-      font-size: 0.7rem;
-      color: #374151;
-      padding-top: 2rem;
-    }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.4; }
-    }
-    .updating { animation: pulse 1s ease-in-out; }
-  </style>
-</head>
-<body>
   <header>
-    <h1>EdgeChef</h1>
-    <div id="status-dot" title="Connection status"></div>
+    <div class="header-left">
+      <h1 class="logo">EdgeChef</h1>
+      <div id="status-dot" class="status-dot" title="Connection status"></div>
+    </div>
+    <div class="header-right">
+      <button id="mute-btn" class="icon-btn" onclick="toggleMute()" title="Toggle audio">
+        <span id="mute-icon">&#x1f50a;</span>
+      </button>
+      <button id="next-step-btn" class="btn-sm" onclick="advanceStep()">Next Step</button>
+    </div>
   </header>
 
-  <div class="card">
-    <div class="card-label">Guidance</div>
-    <div id="guidance-text">Waiting for pipeline…</div>
-  </div>
+  <main>
+    {# --- two-column layout: camera + recipe on the left, guidance on the right --- #}
+    <div class="grid-main">
+      {# left column #}
+      <div class="col-left">
+        <section class="card card-camera">
+          <div class="card-label">Camera Feed</div>
+          <div class="camera-placeholder" id="camera-container">
+            <div class="camera-msg">Camera initializing&hellip;</div>
+          </div>
+        </section>
 
-  <div class="card">
-    <div class="card-label">Current Observation</div>
-    <div id="caption-text">—</div>
-  </div>
+        <section class="card card-recipe" id="recipe-card">
+          <div class="card-label">Recipe Progress</div>
+          <div id="recipe-info" class="recipe-info">
+            <span class="recipe-waiting">Waiting for recipe&hellip;</span>
+          </div>
+        </section>
+      </div>
 
-  <div class="card">
-    <div class="card-label">Diagnostics</div>
-    <div class="meta-row">
-      <div class="meta-item">Frames: <span id="frame-count">0</span></div>
-      <div class="meta-item">VLM: <span id="vlm-latency">—</span> ms</div>
-      <div class="meta-item">LLM: <span id="llm-latency">—</span> ms</div>
+      {# right column #}
+      <div class="col-right">
+        <section class="card card-guidance">
+          <div class="card-label">Guidance</div>
+          <div id="guidance-text" class="guidance-text">Waiting for pipeline&hellip;</div>
+        </section>
+
+        <section class="card card-observation">
+          <div class="card-label">Current Observation</div>
+          <div id="caption-text" class="caption-text">&mdash;</div>
+        </section>
+
+        <section class="card card-diagnostics">
+          <div class="card-label">Diagnostics</div>
+          <div class="meta-row">
+            <div class="meta-item">Frames <span id="frame-count">0</span></div>
+            <div class="meta-item">VLM <span id="vlm-latency">&mdash;</span> ms</div>
+            <div class="meta-item">LLM <span id="llm-latency">&mdash;</span> ms</div>
+          </div>
+        </section>
+      </div>
     </div>
-  </div>
+  </main>
 
-  <footer>EdgeChef · NVIDIA Jetson Orin Nano</footer>
-
-  <script>
-    const guidanceEl = document.getElementById('guidance-text');
-    const captionEl  = document.getElementById('caption-text');
-    const frameEl    = document.getElementById('frame-count');
-    const vlmEl      = document.getElementById('vlm-latency');
-    const llmEl      = document.getElementById('llm-latency');
-    const dotEl      = document.getElementById('status-dot');
-
-    function flash(el) {
-      el.classList.remove('updating');
-      void el.offsetWidth;
-      el.classList.add('updating');
-    }
-
-    // poll diagnostics every 2 s
-    async function pollState() {
-      try {
-        const r = await fetch('/api/state');
-        const d = await r.json();
-        frameEl.textContent = d.frame_count;
-        if (d.caption_latency_ms) vlmEl.textContent = d.caption_latency_ms;
-        if (d.llm_latency_ms)     llmEl.textContent = d.llm_latency_ms;
-        if (d.latest_caption && d.latest_caption !== captionEl.textContent) {
-          captionEl.textContent = d.latest_caption;
-        }
-      } catch (_) {}
-    }
-    setInterval(pollState, 2000);
-    pollState();
-
-    // live SSE stream for guidance updates
-    function connectSSE() {
-      const es = new EventSource('/api/events');
-
-      es.addEventListener('guidance', (e) => {
-        const d = JSON.parse(e.data);
-        guidanceEl.textContent = d.text;
-        flash(guidanceEl);
-        llmEl.textContent = d.latency_ms.toFixed(1);
-        dotEl.classList.add('live');
-      });
-
-      es.addEventListener('state', (e) => {
-        const d = JSON.parse(e.data);
-        if (d.latest_guidance) guidanceEl.textContent = d.latest_guidance;
-        if (d.latest_caption)  captionEl.textContent  = d.latest_caption;
-        dotEl.classList.add('live');
-      });
-
-      es.onerror = () => {
-        dotEl.classList.remove('live');
-        es.close();
-        setTimeout(connectSSE, 3000);
-      };
-    }
-    connectSSE();
-  </script>
-</body>
-</html>
+  <footer>
+    <span>EdgeChef &middot; NVIDIA Jetson Orin Nano</span>
+    <span id="mute-status"></span>
+  </footer>
+{% endblock %}
