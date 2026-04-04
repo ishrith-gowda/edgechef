@@ -9,7 +9,7 @@ from typing import Any
 
 # Type stub for caption buffer (will be implemented by Vincent)
 try:
-    from edgechef.pipeline.caption_buffer import CaptionBuffer, TimestampedCaption
+    from edgechef.pipeline.caption_buffer import CaptionBuffer
 except ImportError:
     # Fallback for development before pipeline module exists
     CaptionBuffer = Any  # type: ignore
@@ -39,7 +39,7 @@ class Recipe:
 
 class PromptBuilder:
     """Builds LLM prompts for the cooking assistant.
-    
+
     Combines system prompts, recipe context, and visual observations
     into a complete prompt for the LLM.
     """
@@ -50,9 +50,9 @@ class PromptBuilder:
         user_prompt_template_path: Path | str | None = None,
     ) -> None:
         """Initialize prompt builder.
-        
+
         Args:
-            system_prompt_path: Path to system prompt file. 
+            system_prompt_path: Path to system prompt file.
                 Defaults to configs/prompts/system_prompt.txt
             user_prompt_template_path: Path to user prompt template file.
                 Defaults to configs/prompts/user_prompt_template.txt
@@ -94,13 +94,13 @@ class PromptBuilder:
         latest_timestamp: datetime | None = None,
     ) -> dict[str, str]:
         """Build complete prompt for LLM.
-        
+
         Args:
             recipe: Current recipe being followed
             caption_buffer: Buffer of recent visual captions (from Vincent's pipeline)
             latest_caption: Most recent caption from VLM
             latest_timestamp: Timestamp of latest caption
-            
+
         Returns:
             Dictionary with 'system' and 'user' keys containing prompt text
         """
@@ -147,10 +147,10 @@ class PromptBuilder:
         self, caption_buffer: CaptionBuffer | None
     ) -> str:
         """Format observation history from caption buffer.
-        
+
         Args:
             caption_buffer: Buffer containing timestamped captions
-            
+
         Returns:
             Formatted string of observations
         """
@@ -179,19 +179,19 @@ class PromptBuilder:
 
     def reload_prompts(self) -> None:
         """Reload prompts from disk.
-        
+
         Useful for testing prompt changes without restarting the system.
         """
         self.system_prompt = self._load_system_prompt()
         self.user_prompt_template = self._load_user_prompt_template()
 
-    def get_safety_alert_prompt(self, hazard_type: str, caption: str) -> str:
+    def get_safety_alert_prompt(self, hazard_type: str, _caption: str) -> str:
         """Generate urgent safety alert prompt.
-        
+
         Args:
             hazard_type: Type of hazard detected (smoke, flame, boilover, etc.)
             caption: VLM caption describing the hazard
-            
+
         Returns:
             Safety alert text for immediate TTS output
         """
@@ -199,7 +199,7 @@ class PromptBuilder:
             "smoke": "⚠️ SAFETY ALERT: I see smoke. Turn off the burner immediately!",
             "flame": "⚠️ SAFETY ALERT: I see flames. Turn off heat and use lid to smother if safe!",
             "boilover": "⚠️ SAFETY ALERT: Pot is boiling over. Reduce heat and move pot if needed!",
-            "empty_pan": "⚠️ SAFETY ALERT: Empty pan on hot burner. Turn it off now to prevent damage!",
+            "empty_pan": "⚠️ SAFETY ALERT: Empty pan on hot burner. Turn it off now!",
         }
 
         return alerts.get(
