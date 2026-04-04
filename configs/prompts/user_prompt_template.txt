@@ -1,0 +1,23 @@
+## Recipe: {recipe_name}
+
+### Ingredients
+{ingredients_list}
+
+### Steps
+{recipe_steps}
+
+## Current Progress
+You are currently on: **Step {current_step_number} of {total_steps}**
+**Current Step:** {current_step_description}
+
+## Recent Visual Observations
+The following are timestamped captions from the camera watching the cooking area, from oldest to newest:
+
+{observation_history}
+
+## Latest Observation
+[{latest_timestamp}] {latest_caption}
+
+---
+
+Based on what you observe and the current recipe step, provide helpful guidance. What should the user know or do right now?
