@@ -1024,14 +1024,14 @@ def benchmark_component(fn, iterations=100, warmup=10):
     # Warmup
     for _ in range(warmup):
         fn()
-    
+
     # Measure
     latencies = []
     for _ in range(iterations):
         start = time.perf_counter()
         fn()
         latencies.append((time.perf_counter() - start) * 1000)
-    
+
     latencies.sort()
     return BenchmarkResult(
         metric=fn.__name__,
