@@ -16,13 +16,29 @@ camera:
 models:
   vlm:
     name: nanovlm
-    container: jetson-ai-lab/vlm:latest
+    container: dustynv/nano_llm:r36.2.0
     max_tokens: 100
+    container_command:
+      - python3
+      - -m
+      - nano_llm.infer
+      - --image
+      - "{input_image}"
+      - --output
+      - "{output_json}"
   llm:
     name: llama-3.2-3b-int4
     container: nvcr.io/nvidia/tensorrt-llm:latest
     max_tokens: 150
     temperature: 0.7
+    container_command:
+      - python3
+      - -m
+      - tensorrt_llm.inference
+      - --prompt
+      - "{prompt}"
+      - --output
+      - "{output_json}"
   cv:
     name: hazard-detector
     engine_path: models/hazard_detector.engine

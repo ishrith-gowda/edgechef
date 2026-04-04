@@ -111,14 +111,31 @@ python3 -c "import cv2; print(cv2.getBuildInformation())" | grep CUDA
 ### 4. pull containers
 
 ```bash
-# vlm container (check jetson ai lab for exact tag)
+# vlm container for NanoVLM / Jetson AI Lab
 docker pull dustynv/nano_llm:r36.2.0
 
-# verify
-docker images | grep nano_llm
+# llm container for TensorRT-LLM
+docker pull nvcr.io/nvidia/tensorrt-llm:latest
+
+# verify images
+docker images | grep -E 'nano_llm|tensorrt-llm'
 ```
 
-### 5. verify camera
+### 5. quick inference sanity check
+
+```bash
+python3 - <<'PY'
+from edgechef.models import load_model_config, VLMWrapper, LLMWrapper
+
+config = load_model_config()
+vlm = VLMWrapper(config["vlm"])
+llm = LLMWrapper(config["llm"])
+print("VLM image available:", vlm.verify_container_available())
+print("LLM image available:", llm.verify_container_available())
+PY
+```
+
+### 6. verify camera
 
 ```bash
 # list cameras
