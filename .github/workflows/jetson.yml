@@ -1,0 +1,63 @@
+name: jetson
+
+on:
+  workflow_dispatch:
+    inputs:
+      test_path:
+        description: 'Test path to run'
+        required: false
+        default: 'tests/'
+      benchmark:
+        description: 'Run benchmarks'
+        required: false
+        type: boolean
+        default: false
+
+# this workflow runs on a self-hosted jetson runner
+# see infra/jetson/README.md for setup instructions
+
+jobs:
+  test:
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: setup environment
+        run: |
+          source .venv/bin/activate || python3 -m venv .venv --system-site-packages
+          source .venv/bin/activate
+          pip install -r requirements.txt
+          pip install -r requirements-dev.txt
+
+      - name: verify gpu
+        run: |
+          nvidia-smi || tegrastats --interval 1000 &
+          sleep 2
+          pkill tegrastats || true
+
+      - name: run tests
+        run: |
+          source .venv/bin/activate
+          pytest ${{ github.event.inputs.test_path }} -v
+
+      - name: run benchmarks
+        if: ${{ github.event.inputs.benchmark == 'true' }}
+        run: |
+          source .venv/bin/activate
+          python3 -m notebooks.benchmarks.run_all
+
+  integration:
+    runs-on: self-hosted
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: run integration tests
+        run: |
+          source .venv/bin/activate
+          pytest tests/integration/ -v --timeout=300
+
+      - name: run e2e smoke test
+        run: |
+          source .venv/bin/activate
+          timeout 300 pytest tests/e2e/ -v || true

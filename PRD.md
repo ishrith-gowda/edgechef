@@ -1773,4 +1773,566 @@ safety_notes:
 
 ---
 
+## 31. Jetson Development Environment
+
+### 31.1 Hardware Specifications
+
+| Component | Specification | Notes |
+|-----------|---------------|-------|
+| **SoC** | NVIDIA Jetson Orin Nano | 8GB unified memory |
+| **GPU** | Ampere architecture, 1024 CUDA cores | 40 Tensor cores |
+| **CPU** | 6-core Arm Cortex-A78AE | 64-bit |
+| **Memory** | 8GB LPDDR5 | Unified CPU/GPU memory |
+| **Storage** | MicroSD (128GB minimum) | Consider NVMe for better I/O |
+| **Power** | 7W-15W configurable | 15W recommended for inference |
+| **Camera** | USB webcam or CSI camera | CSI has lower latency |
+| **Audio** | 3.5mm jack or USB audio | For TTS output |
+
+### 31.2 Software Stack Versions
+
+| Component | Version | Notes |
+|-----------|---------|-------|
+| **JetPack** | 6.0+ | Includes L4T, CUDA, cuDNN, TensorRT |
+| **L4T** | 36.x | Linux for Tegra base OS |
+| **CUDA** | 12.2+ | GPU compute |
+| **cuDNN** | 8.9+ | Deep learning primitives |
+| **TensorRT** | 8.6+ | Inference optimization |
+| **Python** | 3.10+ | System Python with CUDA bindings |
+| **OpenCV** | 4.8+ | With CUDA support |
+| **Docker** | 24.0+ | With NVIDIA runtime |
+
+### 31.3 Container Images
+
+| Container | Source | Purpose |
+|-----------|--------|---------|
+| `dustynv/nano_llm` | Jetson AI Lab | VLM inference |
+| `nvcr.io/nvidia/tensorrt-llm` | NGC | LLM inference |
+| `dustynv/l4t-pytorch` | Jetson AI Lab | General ML |
+
+### 31.4 Memory Budget Detailed
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                    JETSON ORIN NANO MEMORY BUDGET (8GB)                      │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  System Reserved    ████░░░░░░░░░░░░░░░░░░░░░░░░░░░░  ~500MB (6%)           │
+│                                                                              │
+│  VLM (NanoVLM)      ████████████████░░░░░░░░░░░░░░░░  ~2000MB (25%)         │
+│                                                                              │
+│  LLM (Llama 3B)     ████████████████████████████░░░░  ~3500MB (44%)         │
+│                                                                              │
+│  CV Detector        ████░░░░░░░░░░░░░░░░░░░░░░░░░░░░  ~300MB (4%)           │
+│                                                                              │
+│  Application        ████████░░░░░░░░░░░░░░░░░░░░░░░░  ~700MB (9%)           │
+│  (buffers, UI)                                                               │
+│                                                                              │
+│  Safety Margin      ████████░░░░░░░░░░░░░░░░░░░░░░░░  ~1000MB (12%)         │
+│                                                                              │
+│  TOTAL              ████████████████████████████████  8000MB (100%)         │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+### 31.5 Inference Scheduling
+
+Due to memory constraints, VLM and LLM cannot run simultaneously. The system uses time-division multiplexing:
+
+```
+Time →
+┌─────┬─────┬─────┬─────┬─────┬─────┬─────┬─────┬─────┬─────┐
+│ VLM │     │     │     │ VLM │     │     │     │ VLM │     │
+│ cap │ LLM │ LLM │     │ cap │ LLM │ LLM │     │ cap │ LLM │
+│ ture│ ctx │ gen │ TTS │ture │ ctx │ gen │ TTS │ture │ ctx │
+└─────┴─────┴─────┴─────┴─────┴─────┴─────┴─────┴─────┴─────┘
+  0     0.5   1.0   1.5   2.0   2.5   3.0   3.5   4.0   4.5  (seconds)
+
+CV Detector runs continuously in parallel (separate memory allocation)
+```
+
+---
+
+## 32. Model Quantization Details
+
+### 32.1 INT4 Quantization for LLM
+
+| Metric | FP16 | INT8 | INT4 |
+|--------|------|------|------|
+| Model size | ~6GB | ~3GB | ~1.5GB |
+| Memory bandwidth | 1x | 0.5x | 0.25x |
+| Inference speed | 1x | ~1.5x | ~2x |
+| Quality loss | baseline | minimal | acceptable |
+
+### 32.2 Quantization Procedure
+
+```bash
+# using tensorrt-llm quantization
+python3 -m tensorrt_llm.quantization.quantize \
+    --model_dir ./models/llama-3.2-3b \
+    --output_dir ./models/llama-3.2-3b-int4 \
+    --dtype float16 \
+    --qformat int4_awq \
+    --calib_size 512
+```
+
+### 32.3 Quality Validation
+
+Quantized model must pass these checks before deployment:
+
+| Test | Criterion | Method |
+|------|-----------|--------|
+| Perplexity | <5% increase vs FP16 | Evaluate on cooking domain text |
+| Latency | <2s per response | Benchmark 100 calls |
+| Memory | <4GB allocated | Monitor with tegrastats |
+| Coherence | Qualitative pass | Human review of 20 responses |
+
+---
+
+## 33. Latency Analysis
+
+### 33.1 Slow Path Breakdown
+
+```
+Frame Capture        │████│                                    ~50ms
+                     │
+VLM Preprocessing    │██│                                      ~30ms
+                     │
+VLM Inference        │████████████████████████████████████│   ~800ms
+                     │
+Caption Buffering    │█│                                       ~5ms
+                     │
+Context Assembly     │██│                                      ~20ms
+                     │
+LLM Prefill          │████████████│                           ~400ms
+                     │
+LLM Decode           │████████████████████████████████│       ~1000ms
+                     │
+TTS Generation       │████████████│                           ~300ms
+                     │
+Audio Playback       │██████████████████████████│             ~500ms (async)
+
+TOTAL (excl. audio)  ─────────────────────────────────────    ~2600ms
+```
+
+### 33.2 Fast Path Breakdown
+
+```
+Frame Capture        │████│                    ~50ms
+                     │
+CV Preprocessing     │██│                      ~20ms
+                     │
+CV Inference         │████│                    ~25ms
+                     │
+Alert Logic          │█│                       ~5ms
+                     │
+UI Update            │████│                    ~30ms
+                     │
+Audio Alert Trigger  │██│                      ~20ms
+
+TOTAL                ─────────────────────     ~150ms
+```
+
+### 33.3 Latency Optimization Strategies
+
+| Strategy | Impact | Implementation |
+|----------|--------|----------------|
+| Model warmup | Eliminates cold-start | Run dummy inference at startup |
+| CUDA graphs | ~10-20% speedup | Capture inference as graph |
+| Batch size 1 | Consistent latency | Avoid dynamic batching |
+| Memory pooling | Reduce allocation | Pre-allocate tensor buffers |
+| Async I/O | Hide latency | Overlap compute and I/O |
+
+---
+
+## 34. Experiment Tracking Framework
+
+### 34.1 Experiment Categories
+
+| Category | Focus | Examples |
+|----------|-------|----------|
+| **Model Selection** | Compare model variants | NanoVLM vs LLaVA-tiny |
+| **Quantization** | Quality vs efficiency | INT4 vs INT8 |
+| **Prompt Engineering** | Response quality | System prompt variants |
+| **Pipeline** | End-to-end performance | Sampling rate tuning |
+| **Safety** | Hazard detection accuracy | Detector threshold tuning |
+
+### 34.2 Experiment Metadata Template
+
+```yaml
+experiment:
+  id: exp-2026-04-04-vlm-comparison
+  title: VLM Model Comparison on Cooking Images
+  author: [your-name]
+  date: 2026-04-04
+  status: planned  # planned | running | completed | failed
+
+hypothesis: |
+  NanoVLM will achieve lower latency than LLaVA-tiny with comparable
+  caption quality on cooking domain images.
+
+configuration:
+  hardware:
+    device: jetson-orin-nano-8gb
+    jetpack: 6.0
+    power_mode: 15W
+  models:
+    - name: nanovlm
+      container: dustynv/nano_llm:r36.2.0
+    - name: llava-tiny
+      container: dustynv/llava:r36.2.0
+  dataset:
+    name: cooking-test-100
+    size: 100 images
+    source: manually collected
+
+metrics:
+  - name: latency_p50_ms
+    target: "<800"
+  - name: latency_p99_ms
+    target: "<1200"
+  - name: caption_quality
+    target: ">0.8 (human rating 1-5 normalized)"
+  - name: memory_mb
+    target: "<2500"
+
+procedure:
+  1: Load model A
+  2: Run inference on all 100 images, record latencies
+  3: Unload model A
+  4: Load model B
+  5: Run inference on all 100 images, record latencies
+  6: Human evaluation of caption quality (blind)
+
+results: null  # filled after experiment
+
+interpretation: null  # filled after analysis
+
+next_steps: null  # filled after interpretation
+```
+
+### 34.3 Results Database Schema
+
+```sql
+CREATE TABLE experiments (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    author TEXT,
+    date DATE,
+    status TEXT,
+    hypothesis TEXT,
+    configuration JSON,
+    results JSON,
+    interpretation TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE experiment_metrics (
+    experiment_id TEXT REFERENCES experiments(id),
+    metric_name TEXT,
+    target_value TEXT,
+    actual_value TEXT,
+    passed BOOLEAN,
+    PRIMARY KEY (experiment_id, metric_name)
+);
+```
+
+---
+
+## 35. Failure Mode Analysis
+
+### 35.1 FMEA Table
+
+| Failure Mode | Cause | Effect | Severity | Likelihood | Detection | RPN | Mitigation |
+|--------------|-------|--------|----------|------------|-----------|-----|------------|
+| VLM timeout | Model overload | No caption | 5 | 3 | 4 | 60 | Skip frame, log |
+| LLM timeout | Context too long | No guidance | 6 | 3 | 4 | 72 | Truncate context |
+| GPU OOM | Concurrent inference | System crash | 9 | 4 | 3 | 108 | Stagger inference |
+| Camera disconnect | USB issue | No frames | 7 | 2 | 5 | 70 | Reconnection loop |
+| False positive alert | Poor CV model | User annoyance | 3 | 4 | 2 | 24 | Debouncing |
+| Missed hazard | CV model miss | Safety risk | 10 | 2 | 3 | 60 | LLM backup detection |
+| TTS failure | Audio driver | No audio | 4 | 2 | 4 | 32 | Visual fallback |
+| Thermal throttle | Sustained load | Slow response | 5 | 3 | 4 | 60 | Monitor temp, reduce rate |
+
+RPN = Risk Priority Number (Severity × Likelihood × Detection)
+Scale: 1-10 for each factor, lower Detection = harder to detect
+
+### 35.2 Critical Failure Paths
+
+```
+User Safety Compromise
+├── CV detector fails to detect hazard
+│   ├── Model accuracy issue
+│   │   └── Mitigation: continuous retraining, threshold tuning
+│   ├── Frame not captured
+│   │   └── Mitigation: camera health monitoring
+│   └── Alert not displayed
+│       └── Mitigation: multiple output channels (visual + audio)
+└── User ignores alert
+    ├── Alert not noticeable
+    │   └── Mitigation: full-screen overlay, loud audio
+    └── Alert dismissed incorrectly
+        └── Mitigation: require explicit acknowledgment
+```
+
+---
+
+## 36. Quality Assurance Protocol
+
+### 36.1 Code Quality Gates
+
+| Gate | Tool | Threshold | When |
+|------|------|-----------|------|
+| Lint | ruff | 0 errors | Every commit |
+| Type check | pyright | 0 errors | Every PR |
+| Unit tests | pytest | 100% pass | Every PR |
+| Coverage | pytest-cov | ≥80% | Every PR |
+| Security | CodeQL | 0 critical | Every PR |
+| Secrets | trufflehog | 0 findings | Every PR |
+
+### 36.2 Model Quality Gates
+
+| Gate | Metric | Threshold | When |
+|------|--------|-----------|------|
+| VLM caption quality | Human rating | ≥4/5 | Model change |
+| LLM response quality | Human rating | ≥4/5 | Model change |
+| CV detector precision | Precision | ≥90% | Model change |
+| CV detector recall | Recall | ≥95% | Model change |
+| Latency regression | p99 | <110% baseline | Every PR |
+
+### 36.3 Integration Quality Gates
+
+| Gate | Test | Threshold | When |
+|------|------|-----------|------|
+| E2E smoke test | 5-min run | No crash | Every PR |
+| Memory stability | 30-min run | <100MB growth | Weekly |
+| Thermal stability | 30-min run | <85°C GPU | Weekly |
+| Alert accuracy | Simulated hazards | ≥90% detection | Weekly |
+
+---
+
+## 37. Observability and Monitoring
+
+### 37.1 Metrics to Collect
+
+| Category | Metric | Unit | Collection |
+|----------|--------|------|------------|
+| **Latency** | vlm_inference_ms | ms | Per frame |
+| | llm_inference_ms | ms | Per call |
+| | cv_inference_ms | ms | Per frame |
+| | e2e_slow_path_ms | ms | Per cycle |
+| | e2e_fast_path_ms | ms | Per alert |
+| **Memory** | gpu_memory_used_mb | MB | 1s interval |
+| | cpu_memory_used_mb | MB | 1s interval |
+| | buffer_size_items | count | Per insertion |
+| **Throughput** | frames_processed | count | Per minute |
+| | captions_generated | count | Per minute |
+| | alerts_triggered | count | Per minute |
+| **Errors** | vlm_errors | count | Per occurrence |
+| | llm_errors | count | Per occurrence |
+| | cv_errors | count | Per occurrence |
+| **System** | gpu_temperature_c | °C | 1s interval |
+| | power_draw_w | W | 1s interval |
+
+### 37.2 Logging Format
+
+```python
+# structured logging with structlog
+import structlog
+
+log = structlog.get_logger()
+
+log.info(
+    "vlm_inference_complete",
+    frame_id=frame_id,
+    latency_ms=latency_ms,
+    caption_length=len(caption),
+    gpu_memory_mb=gpu_memory_mb,
+)
+```
+
+### 37.3 Alerting Rules
+
+| Alert | Condition | Severity | Action |
+|-------|-----------|----------|--------|
+| High latency | p99 > 2x target | Warning | Log, notify |
+| OOM approaching | GPU memory > 90% | Critical | Reduce rate |
+| Thermal throttle | GPU temp > 80°C | Warning | Reduce rate |
+| Camera failure | No frames 5s | Critical | Reconnect |
+| Model error spike | >5 errors/min | Warning | Investigate |
+
+---
+
+## 38. Deployment Runbook
+
+### 38.1 Pre-Demo Checklist
+
+```markdown
+## T-60 minutes
+- [ ] Power on Jetson, verify boot
+- [ ] Check network connectivity
+- [ ] Verify camera connected and working
+- [ ] Verify audio output working
+- [ ] Check GPU temperature (should be <50°C cold)
+
+## T-30 minutes
+- [ ] Pull latest code: git pull origin main
+- [ ] Verify containers are available: docker images
+- [ ] Run setup script: ./infra/jetson/setup.sh
+- [ ] Run quick smoke test: pytest tests/unit/ -v
+
+## T-15 minutes
+- [ ] Start application
+- [ ] Verify VLM loads successfully
+- [ ] Verify LLM loads successfully
+- [ ] Verify CV detector loads successfully
+- [ ] Test camera feed displays
+- [ ] Test TTS speaks sample text
+
+## T-5 minutes
+- [ ] Verify memory usage stable (<7GB)
+- [ ] Verify GPU temperature stable (<70°C)
+- [ ] Run through demo script once
+- [ ] Position camera, adjust lighting
+- [ ] Prepare ingredients for demo
+
+## T-0 (Demo Start)
+- [ ] Clear logs: rm -rf logs/*
+- [ ] Start fresh session
+- [ ] Begin demo!
+```
+
+### 38.2 Troubleshooting Runbook
+
+| Symptom | Likely Cause | Resolution |
+|---------|--------------|------------|
+| "CUDA out of memory" | Concurrent inference | Restart, ensure staggered |
+| "Camera not found" | USB issue | Replug, check permissions |
+| "Container not found" | Not pulled | docker pull <image> |
+| Slow response | Thermal throttle | Cool down, reduce rate |
+| No audio | Wrong device | Check audio device selection |
+| Black screen | Camera issue | Check /dev/video0 |
+
+### 38.3 Emergency Recovery
+
+```bash
+# if system is unresponsive
+# 1. ssh from another machine
+ssh evi@10.45.48.53
+
+# 2. kill all python processes
+pkill -9 python3
+
+# 3. clear gpu memory
+sudo fuser -v /dev/nvidia* -k
+
+# 4. check system state
+tegrastats
+
+# 5. restart application
+cd ~/edgechef
+source .venv/bin/activate
+python3 -m src.edgechef.cli run
+```
+
+---
+
+## 39. Knowledge Base
+
+### 39.1 Common Issues and Solutions
+
+#### Issue: VLM produces low-quality captions
+
+**Symptoms**: Captions are vague, missing key details, or incorrect.
+
+**Diagnosis**:
+- Check input image resolution (should be ≥640x480)
+- Check lighting conditions
+- Verify camera angle captures cooking area
+
+**Solutions**:
+1. Adjust camera position for better angle
+2. Improve lighting in cooking area
+3. Consider different VLM model
+4. Add preprocessing (contrast, brightness)
+
+#### Issue: LLM responses are repetitive
+
+**Symptoms**: LLM gives same guidance repeatedly.
+
+**Diagnosis**:
+- Check context buffer is updating
+- Check system prompt for issues
+- Verify caption diversity
+
+**Solutions**:
+1. Increase temperature slightly (0.7 → 0.8)
+2. Add instruction to vary responses in system prompt
+3. Clear buffer and restart session
+
+#### Issue: CV detector false positives
+
+**Symptoms**: Alerts trigger when no hazard present.
+
+**Diagnosis**:
+- Check if steam is being confused with smoke
+- Check lighting reflections
+- Review recent false positive frames
+
+**Solutions**:
+1. Increase confidence threshold
+2. Add debouncing (require N consecutive detections)
+3. Retrain with more negative examples
+
+### 39.2 Performance Tuning Guide
+
+| Parameter | Default | Tuning Range | Effect |
+|-----------|---------|--------------|--------|
+| VLM sampling rate | 0.5 fps | 0.3-1.0 fps | Higher = more context, more GPU |
+| CV sampling rate | 2.0 fps | 1.0-5.0 fps | Higher = faster alerts, more CPU |
+| Buffer capacity | 30 | 20-50 | Higher = more context, more memory |
+| Compaction trigger | 25 | 20-40 | Higher = less compaction, larger context |
+| LLM temperature | 0.7 | 0.5-0.9 | Higher = more varied responses |
+| LLM max tokens | 150 | 50-200 | Higher = longer responses |
+| CV confidence | 0.8 | 0.6-0.95 | Higher = fewer false positives |
+| Alert debounce | 3.0s | 1.0-5.0s | Higher = fewer repeated alerts |
+
+---
+
+## 40. Changelog
+
+### Version 2.0 (2026-04-04)
+- Expanded PRD to 2000+ lines
+- Added comprehensive user/stakeholder analysis
+- Added competitive analysis and prior art
+- Added detailed UX/UI specification
+- Added data management and privacy section
+- Added security considerations
+- Added testing and validation strategy
+- Added performance benchmarking protocol
+- Added model selection criteria
+- Added prompt engineering specification
+- Added error handling and recovery
+- Added accessibility requirements
+- Added power and thermal management
+- Added deployment and operations guide
+- Added research methodology
+- Added ethical considerations
+- Added future roadmap
+- Added Jetson development environment details
+- Added model quantization details
+- Added latency analysis
+- Added experiment tracking framework
+- Added failure mode analysis
+- Added quality assurance protocol
+- Added observability and monitoring
+- Added deployment runbook
+- Added knowledge base
+
+### Version 1.0 (2026-04-04)
+- Initial PRD draft
+- Basic system architecture
+- Core requirements
+
+---
+
 *This is a living document. All changes must be tracked via pull request with appropriate review.*

@@ -137,7 +137,54 @@ ruff check src/
 
 ### 2.3 jetson setup
 
-see `infra/jetson/README.md` for jetson-specific setup instructions.
+the jetson orin nano is the deployment target. development follows a hybrid workflow.
+
+**quick setup on jetson:**
+
+```bash
+# ssh to jetson
+ssh evi@10.45.48.53
+
+# clone and setup
+git clone https://github.com/ishrith-gowda/edgechef.git
+cd edgechef
+chmod +x infra/jetson/setup.sh
+./infra/jetson/setup.sh
+```
+
+**development workflows:**
+
+| workflow | when to use |
+|----------|-------------|
+| vs code remote ssh | primary development (edit on jetson via ide) |
+| local + git sync | when jetson unavailable, push/pull via github |
+| rsync | rapid iteration without git commits |
+
+see `infra/jetson/README.md` for detailed jetson setup and workflow documentation.
+
+### 2.4 vs code remote ssh (recommended)
+
+```
+1. install "remote - ssh" extension in vs code
+2. ctrl+shift+p -> "remote-ssh: connect to host"
+3. enter: evi@10.45.48.53
+4. enter password when prompted
+5. open folder: ~/edgechef
+6. all editing happens on jetson with full gpu access
+```
+
+### 2.5 sync scripts
+
+```bash
+# sync local changes to jetson (from local machine)
+./infra/scripts/sync-to-jetson.sh
+
+# run tests on jetson (from local machine)
+./infra/scripts/run-tests-jetson.sh
+
+# run benchmarks on jetson (from local machine)
+./infra/scripts/run-benchmarks-jetson.sh
+```
 
 ---
 
