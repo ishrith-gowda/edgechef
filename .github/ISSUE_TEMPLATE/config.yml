@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: documentation
+    url: https://github.com/ishrith-gowda/edgechef/blob/main/docs/
+    about: check the documentation before opening an issue
+  - name: discussions
+    url: https://github.com/ishrith-gowda/edgechef/discussions
+    about: ask questions and discuss ideas

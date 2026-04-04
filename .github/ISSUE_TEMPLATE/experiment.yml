@@ -1,0 +1,69 @@
+name: experiment proposal
+description: propose a new experiment or research investigation
+title: "[experiment]: "
+labels: ["experiment", "research"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        propose a new experiment for the research log.
+
+  - type: textarea
+    id: hypothesis
+    attributes:
+      label: hypothesis
+      description: what do you expect to find or prove?
+    validations:
+      required: true
+
+  - type: textarea
+    id: methodology
+    attributes:
+      label: methodology
+      description: how will you conduct this experiment?
+      placeholder: |
+        1. setup: ...
+        2. procedure: ...
+        3. metrics: ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: resources
+    attributes:
+      label: resources needed
+      description: hardware, data, time, etc.
+
+  - type: textarea
+    id: success
+    attributes:
+      label: success criteria
+      description: how will you know if the experiment succeeded?
+    validations:
+      required: true
+
+  - type: textarea
+    id: references
+    attributes:
+      label: prior art
+      description: papers or previous work informing this experiment
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: priority
+      options:
+        - critical (blocks other work)
+        - high (important for demo)
+        - medium (nice to know)
+        - low (exploratory)
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: checklist
+      options:
+        - label: this experiment is reproducible
+          required: true
+        - label: results will be documented in research-log.md
+          required: true

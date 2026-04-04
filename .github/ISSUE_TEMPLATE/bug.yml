@@ -1,0 +1,88 @@
+name: bug report
+description: report a bug or unexpected behavior
+title: "[bug]: "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        thank you for reporting a bug! please fill out the form below.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: describe the bug
+      description: a clear description of what the bug is
+      placeholder: what happened?
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: steps to reproduce
+      description: steps to reproduce the behavior
+      placeholder: |
+        1. run '...'
+        2. observe '...'
+        3. see error
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: expected behavior
+      description: what you expected to happen
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: actual behavior
+      description: what actually happened
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: logs and error messages
+      description: paste any relevant logs or error messages
+      render: shell
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: severity
+      options:
+        - critical (system crash, data loss)
+        - high (major feature broken)
+        - medium (feature degraded)
+        - low (minor issue)
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: environment
+      description: your system configuration
+      value: |
+        - os:
+        - python version:
+        - hardware:
+        - relevant package versions:
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: checklist
+      options:
+        - label: i have searched for existing issues
+          required: true
+        - label: i have read the documentation
+          required: true

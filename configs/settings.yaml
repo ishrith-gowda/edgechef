@@ -1,0 +1,68 @@
+# application settings
+app:
+  name: edgechef
+  version: 0.1.0
+  debug: false
+
+# camera settings
+camera:
+  device: 0
+  width: 1280
+  height: 720
+  fps_slow_path: 0.5
+  fps_fast_path: 2.0
+
+# model settings
+models:
+  vlm:
+    name: nanovlm
+    container: jetson-ai-lab/vlm:latest
+    max_tokens: 100
+  llm:
+    name: llama-3.2-3b-int4
+    container: nvcr.io/nvidia/tensorrt-llm:latest
+    max_tokens: 150
+    temperature: 0.7
+  cv:
+    name: hazard-detector
+    engine_path: models/hazard_detector.engine
+    confidence_threshold: 0.8
+
+# buffer settings
+buffer:
+  capacity: 30
+  compaction_trigger: 25
+  compaction_size: 10
+
+# alert settings
+alerts:
+  debounce_seconds: 3.0
+  audio_enabled: true
+  visual_enabled: true
+
+# tts settings
+tts:
+  engine: piper
+  voice: en_US-amy-medium
+  rate: 1.0
+
+# server settings
+server:
+  host: 0.0.0.0
+  port: 8000
+  reload: false
+
+# logging
+logging:
+  level: INFO
+  format: json
+  file: logs/edgechef.log
+
+# performance targets (for validation)
+performance:
+  vlm_latency_ms: 1000
+  llm_latency_ms: 2000
+  cv_latency_ms: 30
+  e2e_slow_path_ms: 5000
+  e2e_fast_path_ms: 200
+  max_gpu_memory_mb: 7000

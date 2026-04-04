@@ -1,0 +1,64 @@
+name: feature request
+description: propose a new feature or improvement
+title: "[feature]: "
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        thank you for suggesting a feature! please fill out the form below.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: feature description
+      description: describe the feature you'd like
+      placeholder: what do you want to add or change?
+    validations:
+      required: true
+
+  - type: textarea
+    id: motivation
+    attributes:
+      label: motivation
+      description: why is this feature needed? what problem does it solve?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposed
+    attributes:
+      label: proposed solution
+      description: how do you think this should be implemented?
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: alternatives considered
+      description: what other approaches have you considered?
+
+  - type: textarea
+    id: references
+    attributes:
+      label: references
+      description: links to papers, docs, or similar implementations
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: priority
+      options:
+        - critical (blocking)
+        - high (important)
+        - medium (nice to have)
+        - low (future consideration)
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: checklist
+      options:
+        - label: i have searched for existing feature requests
+          required: true
+        - label: this aligns with project goals (see prd.md)
+          required: true

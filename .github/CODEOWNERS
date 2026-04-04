@@ -1,0 +1,22 @@
+# code owners for edgechef
+# these users will be automatically requested for review
+
+# default owners for everything
+* @ishrith-gowda
+
+# ml and model code
+/src/edgechef/models/ @ishrith-gowda
+/notebooks/ @ishrith-gowda
+
+# infrastructure and deployment
+/infra/ @ishrith-gowda
+/.github/ @ishrith-gowda
+
+# documentation
+/docs/ @ishrith-gowda
+*.md @ishrith-gowda
+
+# configuration
+/configs/ @ishrith-gowda
+pyproject.toml @ishrith-gowda
+requirements*.txt @ishrith-gowda

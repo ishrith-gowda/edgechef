@@ -1,0 +1,82 @@
+# python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# ide
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# jupyter
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+
+# type checking
+.mypy_cache/
+.pyright/
+
+# ruff
+.ruff_cache/
+
+# build
+*.log
+*.tmp
+*.temp
+
+# environment
+.env
+.env.local
+.env.*.local
+
+# os
+.DS_Store
+Thumbs.db
+
+# project specific
+models/*.engine
+models/*.onnx
+models/*.pt
+data/raw/
+data/processed/
+logs/
+*.mp4
+*.avi
+*.mov
+
+# secrets (never commit)
+secrets/
+*.pem
+*.key

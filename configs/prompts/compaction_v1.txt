@@ -1,0 +1,6 @@
+Summarize the following sequence of cooking observations into a single concise paragraph (max 100 words). Preserve the key actions and state changes.
+
+Observations:
+{observations_list}
+
+Summary:

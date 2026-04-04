@@ -1,0 +1,35 @@
+alerts:
+  smoke:
+    severity: critical
+    visual: "⚠️ SMOKE DETECTED"
+    message: "Check your pan immediately. Reduce heat or remove from burner if needed."
+    audio: true
+    color: "#DC2626"
+
+  fire:
+    severity: critical
+    visual: "🔥 FIRE ALERT"
+    message: "Turn off heat immediately. Do not use water on grease fires."
+    audio: true
+    color: "#DC2626"
+
+  boilover:
+    severity: warning
+    visual: "⚠️ BOILING OVER"
+    message: "Reduce heat or move pot. Watch for spills."
+    audio: true
+    color: "#EA580C"
+
+  unattended_heat:
+    severity: warning
+    visual: "⚠️ UNATTENDED HEAT"
+    message: "Pan on active burner with nothing cooking. Turn off if not in use."
+    audio: true
+    color: "#EA580C"
+
+  burn:
+    severity: warning
+    visual: "⚠️ FOOD BURNING"
+    message: "Food is showing signs of burning. Consider reducing heat or removing from pan."
+    audio: true
+    color: "#EA580C"

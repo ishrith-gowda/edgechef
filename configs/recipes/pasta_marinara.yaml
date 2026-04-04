@@ -1,0 +1,86 @@
+id: pasta_marinara_001
+name: Simple Pasta Marinara
+servings: 4
+prep_time: 10min
+cook_time: 25min
+difficulty: beginner
+
+ingredients:
+  - item: pasta
+    amount: 400g
+    type: spaghetti
+  - item: canned tomatoes
+    amount: 800g
+    type: crushed
+  - item: garlic
+    amount: 4 cloves
+    type: minced
+  - item: olive oil
+    amount: 3 tbsp
+  - item: basil
+    amount: 1/4 cup
+    type: fresh, chopped
+  - item: salt
+    amount: to taste
+  - item: pepper
+    amount: to taste
+
+equipment:
+  - large pot (for pasta)
+  - large pan (for sauce)
+  - colander
+  - wooden spoon
+
+steps:
+  - number: 1
+    instruction: "Bring a large pot of salted water to boil"
+    duration: 10min
+    visual_cues:
+      - "rolling boil visible"
+      - "steam rising from pot"
+  - number: 2
+    instruction: "Add pasta to boiling water and cook according to package directions"
+    duration: 10min
+    visual_cues:
+      - "pasta submerged in water"
+      - "occasional stirring"
+  - number: 3
+    instruction: "While pasta cooks, heat olive oil in a large pan over medium heat"
+    duration: 1min
+    visual_cues:
+      - "oil shimmering in pan"
+  - number: 4
+    instruction: "Add minced garlic and sauté until fragrant (about 30 seconds)"
+    duration: 30sec
+    visual_cues:
+      - "garlic in oil"
+      - "light sizzling"
+    warnings:
+      - "Do not let garlic brown - it will become bitter"
+  - number: 5
+    instruction: "Add crushed tomatoes, reduce heat to medium-low, simmer for 15 minutes"
+    duration: 15min
+    visual_cues:
+      - "red sauce bubbling gently"
+      - "occasional stirring"
+  - number: 6
+    instruction: "Drain pasta, reserving 1/2 cup pasta water"
+    duration: 1min
+    visual_cues:
+      - "pasta in colander"
+      - "steam rising"
+  - number: 7
+    instruction: "Add drained pasta to sauce, toss to combine. Add pasta water if too thick."
+    duration: 2min
+    visual_cues:
+      - "pasta coated in red sauce"
+  - number: 8
+    instruction: "Remove from heat, add fresh basil, season with salt and pepper"
+    duration: 1min
+    visual_cues:
+      - "green basil visible on pasta"
+
+safety_notes:
+  - "Use caution with boiling water"
+  - "Handle hot pans with oven mitts"
+  - "Keep face away from steam when draining pasta"
