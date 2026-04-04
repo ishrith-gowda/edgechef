@@ -214,18 +214,6 @@ src/edgechef/utils/
 ├── logging.py                  # Ishrith — logging setup
 └── timing.py                   # Ishrith — performance timing
 
-infra/
-├── jetson/                     # Ishrith — all Jetson setup
-│   ├── README.md
-│   ├── setup.sh
-│   ├── flash-guide.md
-│   └── troubleshooting.md
-├── scripts/
-│   ├── deploy.sh               # Ishrith
-│   └── sync-to-jetson.sh       # Ishrith
-└── containers/
-    └── docker-compose.yml      # Ishrith (coordinates with Ella)
-
 configs/
 ├── settings.yaml               # Ishrith
 └── logging.yaml                # Ishrith
@@ -248,7 +236,21 @@ src/edgechef/pipeline/
 ├── frame_router.py             # Vincent — routes frames to VLM/CV
 └── integration.py              # Vincent — system integration
 
-# Original Ownership (maintained)
+# Original Ownership (maintained) + Jetson Infrastructure
+infra/
+├── jetson/                     # Vincent — all Jetson setup (VINCENT HAS JETSON ACCESS)
+│   ├── README.md
+│   ├── setup.sh
+│   ├── flash-guide.md
+│   ├── troubleshooting.md
+│   └── deepstream-setup.md
+├── scripts/
+│   ├── deploy.sh               # Vincent — Jetson deployment
+│   ├── sync-to-jetson.sh       # Vincent — sync to Jetson
+│   └── install-deepstream.sh   # Vincent — DeepStream install
+└── containers/
+    └── docker-compose.yml      # Vincent (coordinates with Ella)
+
 src/edgechef/capture/
 ├── __init__.py                 # Vincent
 ├── frame_sampler.py            # Vincent — OpenCV capture logic
@@ -449,7 +451,9 @@ If a conflict occurs despite following these rules:
 **Blockers:** Jetson must be physically accessible and connected to network  
 **Success Criteria:** All three devs can SSH to Jetson and run inference tests
 
-### 5.2 Ishrith's Tasks (Phase 1)
+### 5.2 Vincent's Tasks (Phase 1)
+
+**Note:** Vincent has Jetson access and handles all hardware setup.
 
 #### Task: mvp-flash-jetpack
 
@@ -457,7 +461,7 @@ If a conflict occurs despite following these rules:
 |-------|-------|
 | **ID** | mvp-flash-jetpack |
 | **Title** | Flash JetPack 6.x and Verify Hardware |
-| **Assignee** | Ishrith |
+| **Assignee** | Vincent |
 | **Priority** | P0 — Critical Path |
 | **Dependencies** | None (starting task) |
 | **Blocks** | mvp-vlm-container, mvp-llm-container, mvp-frame-sampler |
@@ -518,7 +522,7 @@ If flash fails, re-flash using NVIDIA SDK Manager from a Ubuntu host machine. Ke
 |-------|-------|
 | **ID** | multi-deepstream |
 | **Title** | Install DeepStream SDK |
-| **Assignee** | Ishrith |
+| **Assignee** | Vincent |
 | **Priority** | P2 — Stretch Goal |
 | **Dependencies** | mvp-flash-jetpack |
 | **Blocks** | multi-add-cams |
@@ -541,7 +545,20 @@ infra/scripts/install-deepstream.sh
 
 ---
 
-### 5.3 Vincent's Tasks (Phase 1)
+### 5.3 Ishrith's Tasks (Phase 1)
+
+**Note:** Ishrith handles documentation and planning while Vincent sets up hardware.
+
+#### Task: No Phase 1 tasks
+
+Ishrith does not have Jetson access. Focus on:
+- Reviewing PRD.md and TASK_ASSIGNMENTS.md
+- Preparing Phase 2 UI/prompt work
+- Coordinating team communication
+
+---
+
+### 5.4 Vincent's Tasks (Phase 1 continued)
 
 #### Task: mvp-frame-sampler
 
@@ -1936,7 +1953,7 @@ All interface contracts are defined in the Technical Specifications section of e
 
 | Task | Assignee | Status | PR | Notes |
 |------|----------|--------|-----|-------|
-| mvp-flash-jetpack | Ishrith | 🟡 In Progress | — | Jetson setup ongoing |
+| mvp-flash-jetpack | Vincent | 🟡 In Progress | — | Jetson setup (Vincent has hardware access) |
 | mvp-frame-sampler | Vincent | 🟢 Complete | #9 | Merged |
 | mvp-vlm-container | Vincent | 🟢 Complete | #9 | Mock implementation merged |
 | mvp-llm-container | Vincent | 🟢 Complete | #9 | Mock implementation merged |
@@ -1945,7 +1962,7 @@ All interface contracts are defined in the Technical Specifications section of e
 | mvp-tts | Vincent | 🟢 Complete | #9 | Merged (reassigned from Phase 2) |
 | cv-collect-data | Vincent | ⚪ Not Started | — | |
 | cv-train-detector | Vincent | ⚪ Not Started | — | |
-| multi-deepstream | Ishrith | ⚪ Not Started | — | Stretch |
+| multi-deepstream | Vincent | ⚪ Not Started | — | Stretch (Vincent has Jetson access) |
 
 ### 17.2 Phase 2 Status
 
