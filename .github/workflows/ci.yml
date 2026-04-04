@@ -75,7 +75,7 @@ jobs:
           pytest tests/ -v --cov=src/edgechef --cov-report=xml --cov-report=html
 
       - name: upload coverage report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-report
           path: htmlcov/
@@ -101,7 +101,7 @@ jobs:
         run: pip-audit -r requirements.txt || true
 
       - name: upload security report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: security-report
           path: bandit-report.json
@@ -148,7 +148,7 @@ jobs:
         run: python -m build
 
       - name: upload build artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
