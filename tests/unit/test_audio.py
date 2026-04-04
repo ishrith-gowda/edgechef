@@ -12,6 +12,7 @@ from edgechef.audio.tts import BaseTTS, EspeakTTS, NullTTS, PiperTTS, create_tts
 # helpers
 # ---------------------------------------------------------------------------
 
+
 class RecordingTTS(BaseTTS):
     """tts stub that records all spoken text for assertions."""
 
@@ -31,6 +32,7 @@ class RecordingTTS(BaseTTS):
 # NullTTS
 # ---------------------------------------------------------------------------
 
+
 class TestNullTTS:
     def test_speak_does_nothing(self) -> None:
         tts = NullTTS()
@@ -44,6 +46,7 @@ class TestNullTTS:
 # ---------------------------------------------------------------------------
 # create_tts factory
 # ---------------------------------------------------------------------------
+
 
 class TestCreateTTS:
     def test_create_null(self) -> None:
@@ -66,6 +69,7 @@ class TestCreateTTS:
 # ---------------------------------------------------------------------------
 # AudioPlayer
 # ---------------------------------------------------------------------------
+
 
 class TestAudioPlayer:
     def test_enqueue_and_speak(self) -> None:

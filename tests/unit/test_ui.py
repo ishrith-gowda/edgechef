@@ -185,7 +185,9 @@ class TestApiMute:
 
 class TestApiAdvanceStep:
     def test_advance_step_succeeds(
-        self, client: TestClient, pipeline_stub: MagicMock,
+        self,
+        client: TestClient,
+        pipeline_stub: MagicMock,
     ) -> None:
         resp = client.post("/api/advance-step")
         assert resp.status_code == 200
