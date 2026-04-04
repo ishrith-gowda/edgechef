@@ -62,7 +62,7 @@ class LLMWrapper:
 
     def _run_container(self, command: Sequence[str]) -> None:
         docker_executable = shutil.which("docker") or "docker"
-        process = subprocess.run(  # nosec
+        process = subprocess.run(  # noqa: S607
             list(command),
             capture_output=True,
             text=True,
