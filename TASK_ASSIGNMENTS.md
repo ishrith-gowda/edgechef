@@ -920,11 +920,11 @@ class LLMWrapper:
 
 **Memory Budget:**
 - VLM: ~2-3 GB
-- LLM: ~4-5 GB
+- LLM: ~0.75 GB (Qwen2.5-1.5B INT4)
 - CV Detector: ~0.5 GB
 - System overhead: ~0.5 GB
 - Total available: 8 GB
-- Target usage: < 7 GB (leave buffer)
+- Target usage: < 4.75 GB (3.25 GB buffer for multi-model)
 
 ---
 
