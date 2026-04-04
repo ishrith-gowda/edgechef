@@ -73,9 +73,7 @@ class PromptBuilder:
     def _load_system_prompt(self) -> str:
         """Load system prompt from file."""
         if not self.system_prompt_path.exists():
-            raise FileNotFoundError(
-                f"System prompt not found: {self.system_prompt_path}"
-            )
+            raise FileNotFoundError(f"System prompt not found: {self.system_prompt_path}")
         return self.system_prompt_path.read_text().strip()
 
     def _load_user_prompt_template(self) -> str:
@@ -105,14 +103,10 @@ class PromptBuilder:
             Dictionary with 'system' and 'user' keys containing prompt text
         """
         # Format ingredients
-        ingredients_list = "\n".join(
-            f"- {ingredient}" for ingredient in recipe.ingredients
-        )
+        ingredients_list = "\n".join(f"- {ingredient}" for ingredient in recipe.ingredients)
 
         # Format recipe steps
-        recipe_steps = "\n".join(
-            f"{i + 1}. {step}" for i, step in enumerate(recipe.steps)
-        )
+        recipe_steps = "\n".join(f"{i + 1}. {step}" for i, step in enumerate(recipe.steps))
 
         # Format observation history from caption buffer
         observation_history = self._format_observations(caption_buffer)
@@ -143,9 +137,7 @@ class PromptBuilder:
             "user": user_prompt,
         }
 
-    def _format_observations(
-        self, caption_buffer: CaptionBuffer | None
-    ) -> str:
+    def _format_observations(self, caption_buffer: CaptionBuffer | None) -> str:
         """Format observation history from caption buffer.
 
         Args:
