@@ -1,6 +1,7 @@
 """unit tests for ring buffer."""
 
 import pytest
+
 from edgechef.utils.ring_buffer import RingBuffer
 
 
