@@ -1,6 +1,6 @@
 # EdgeChef Task Assignment Matrix
 
-**Version:** 2.0  
+**Version:** 3.0 — Ishrith/Vincent Task Swap + NVIDIA SDK Integration  
 **Last Updated:** 2026-04-04  
 **Status:** Active — Living Document  
 
@@ -77,19 +77,22 @@ This document serves as the **single source of truth** for all task assignments,
 **Project Lead (Ishrith)**
 - Final decision authority on technical disputes
 - Responsible for Jetson hardware setup and maintenance
-- Owns system integration and pipeline orchestration
+- Owns LLM prompt engineering and integration (Phase 2+)
+- Owns web UI and TTS integration (Phase 2+)
 - Manages merge order and conflict resolution
 - Conducts final review before phase completion
 
-**ML/CV Specialist (Vincent)**
+**Systems/Pipeline Specialist (Vincent)**
 - Owns frame capture and computer vision pipeline
+- Owns system integration and pipeline orchestration (Phase 2+)
 - Responsible for CV model training and optimization
-- Owns web UI and TTS integration
-- Writes unit tests for capture and UI modules
+- Responsible for DeepStream/TensorRT integration
+- Writes integration tests for pipeline modules
 
 **ML/LLM Specialist (Ella)**
 - Owns VLM and LLM container setup and configuration
 - Responsible for model loading and inference optimization
+- Owns TensorRT-LLM and ONNX Runtime integration
 - Owns multi-camera integration (stretch goal)
 - Writes benchmarks and performance documentation
 
@@ -99,6 +102,65 @@ All team members should communicate availability in the team chat. Assume:
 - Core hours: 10:00 AM - 6:00 PM PT
 - Response time for code reviews: < 4 hours during core hours
 - Blocking issues: Escalate immediately via team chat
+
+### 2.4 NVIDIA SDK Stack and Ownership
+
+EdgeChef utilizes NVIDIA's edge computing stack. Each SDK component has an assigned owner:
+
+| SDK Component | Purpose | Owner | Priority |
+|---------------|---------|-------|----------|
+| **DeepStream SDK** | Camera stream orchestration, multi-camera pipeline | Vincent | P1 — Phase 2 |
+| **TensorRT** | CV/object detection inference engine, optimized for real-time | Vincent | P0 — Phase 2 |
+| **TensorRT-LLM** | LLM/VLM inference engine, optimized for language + multimodal | Ella | P0 — Phase 2 |
+| **ONNX Runtime** | Alternative inference path, hardware-agnostic for benchmarking | Ella | P2 — Phase 3 |
+| **Jetson Zoo** | Baseline dependencies, pre-built containers for Jetson | Ishrith | P0 — Phase 1 |
+| **Edge Impulse** | Custom model training for hazard detection, browser-based | Vincent | P1 — Phase 2 |
+
+#### SDK Integration Architecture
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│                        EdgeChef Pipeline                          │
+├──────────────────────────────────────────────────────────────────┤
+│                                                                   │
+│  ┌─────────────────┐    ┌─────────────────┐    ┌───────────────┐ │
+│  │  DeepStream SDK │───▶│    TensorRT     │───▶│   CV Output   │ │
+│  │  (Multi-Camera) │    │ (Hazard Detect) │    │   (Alerts)    │ │
+│  │    [Vincent]    │    │    [Vincent]    │    │               │ │
+│  └─────────────────┘    └─────────────────┘    └───────────────┘ │
+│           │                                                       │
+│           ▼                                                       │
+│  ┌─────────────────┐    ┌─────────────────┐    ┌───────────────┐ │
+│  │  Frame Sampler  │───▶│  TensorRT-LLM   │───▶│  LLM Output   │ │
+│  │    (Capture)    │    │   (VLM + LLM)   │    │  (Guidance)   │ │
+│  │    [Vincent]    │    │     [Ella]      │    │               │ │
+│  └─────────────────┘    └─────────────────┘    └───────────────┘ │
+│                                                                   │
+│  ┌─────────────────────────────────────────────────────────────┐ │
+│  │                     Jetson Zoo Containers                    │ │
+│  │                        [Ishrith]                             │ │
+│  │   NanoVLM | Llama3.2-3B | piper-tts | OpenCV | FFmpeg        │ │
+│  └─────────────────────────────────────────────────────────────┘ │
+│                                                                   │
+│  ┌─────────────────┐    ┌─────────────────┐                      │
+│  │   Edge Impulse  │    │  ONNX Runtime   │                      │
+│  │ (Model Training)│    │  (Benchmarking) │                      │
+│  │    [Vincent]    │    │     [Ella]      │                      │
+│  └─────────────────┘    └─────────────────┘                      │
+│                                                                   │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+#### SDK Files and Directories
+
+| SDK | Files | Owner |
+|-----|-------|-------|
+| DeepStream SDK | `infra/deepstream/`, `src/edgechef/capture/deepstream_pipeline.py` | Vincent |
+| TensorRT | `src/edgechef/safety/tensorrt_detector.py`, `models/*.engine` | Vincent |
+| TensorRT-LLM | `src/edgechef/models/tensorrt_llm.py`, `infra/containers/tensorrt-llm/` | Ella |
+| ONNX Runtime | `src/edgechef/models/onnx_inference.py`, `models/*.onnx` | Ella |
+| Jetson Zoo | `infra/jetson/`, `infra/containers/` | Ishrith |
+| Edge Impulse | `data/edge_impulse/`, `scripts/export_edge_impulse.py` | Vincent |
 
 ---
 
@@ -112,16 +174,40 @@ Each source file has exactly ONE owner. Only the owner may modify that file. Thi
 
 ### 3.2 Source Code Ownership
 
+**Note:** File ownership was swapped between Ishrith and Vincent starting from Phase 2 based on team decision.
+
 #### Ishrith (ishrith-gowda)
 
 ```
-src/edgechef/pipeline/
-├── __init__.py                 # Ishrith
-├── orchestrator.py             # Ishrith — main pipeline coordination
-├── caption_buffer.py           # Ishrith — ring buffer implementation
-├── frame_router.py             # Ishrith — routes frames to VLM/CV
-└── integration.py              # Ishrith — system integration
+# Phase 2+ Ownership (swapped from Vincent)
+src/edgechef/ui/
+├── __init__.py                 # Ishrith — UI module (Phase 2+)
+├── app.py                      # Ishrith — Flask/FastAPI app
+├── routes.py                   # Ishrith — API routes
+├── server.py                   # Ishrith — SSE server
+├── prompt_builder.py           # Ishrith — LLM prompt construction
+├── templates/                  # Ishrith — all HTML templates
+│   ├── base.html
+│   ├── index.html
+│   ├── alerts.html
+│   └── recipe.html
+└── static/                     # Ishrith — all CSS/JS
+    ├── css/
+    │   └── style.css
+    └── js/
+        └── main.js
 
+src/edgechef/audio/
+├── __init__.py                 # Ishrith — TTS module (Phase 2+)
+├── tts.py                      # Ishrith — text-to-speech
+├── audio_player.py             # Ishrith — audio output
+└── alert_sounds.py             # Ishrith — hazard audio alerts
+
+configs/prompts/
+├── system_prompt.txt           # Ishrith — LLM system prompt
+└── user_prompt_template.txt    # Ishrith — user prompt template
+
+# Original Ownership (maintained)
 src/edgechef/utils/
 ├── __init__.py                 # Ishrith
 ├── config.py                   # Ishrith — configuration loading
@@ -143,42 +229,39 @@ infra/
 configs/
 ├── settings.yaml               # Ishrith
 └── logging.yaml                # Ishrith
+
+tests/unit/
+├── test_prompt_builder.py      # Ishrith
+├── test_ui.py                  # Ishrith
+└── test_audio.py               # Ishrith
 ```
 
 #### Vincent (Resetz)
 
 ```
+# Phase 2+ Ownership (swapped from Ishrith)
+src/edgechef/pipeline/
+├── __init__.py                 # Vincent — pipeline coordination (Phase 2+)
+├── orchestrator.py             # Vincent — main pipeline coordination
+├── cooking_pipeline.py         # Vincent — cooking pipeline implementation
+├── caption_buffer.py           # Vincent — ring buffer implementation
+├── frame_router.py             # Vincent — routes frames to VLM/CV
+└── integration.py              # Vincent — system integration
+
+# Original Ownership (maintained)
 src/edgechef/capture/
 ├── __init__.py                 # Vincent
 ├── frame_sampler.py            # Vincent — OpenCV capture logic
 ├── frame_preprocessor.py       # Vincent — image preprocessing
+├── deepstream_pipeline.py      # Vincent — DeepStream integration
 └── camera_config.py            # Vincent — camera settings
 
 src/edgechef/safety/
 ├── __init__.py                 # Vincent
 ├── detector.py                 # Vincent — CV hazard detector
+├── tensorrt_detector.py        # Vincent — TensorRT inference
 ├── alert_manager.py            # Vincent — alert routing
 └── hazard_types.py             # Vincent — hazard definitions
-
-src/edgechef/ui/
-├── __init__.py                 # Vincent
-├── app.py                      # Vincent — Flask/FastAPI app
-├── routes.py                   # Vincent — API routes
-├── templates/                  # Vincent — all HTML templates
-│   ├── base.html
-│   ├── index.html
-│   ├── alerts.html
-│   └── recipe.html
-└── static/                     # Vincent — all CSS/JS
-    ├── css/
-    │   └── style.css
-    └── js/
-        └── main.js
-
-src/edgechef/audio/
-├── __init__.py                 # Vincent
-├── tts.py                      # Vincent — text-to-speech
-└── audio_player.py             # Vincent — audio output
 
 data/
 ├── hazard_images/              # Vincent — CV training data
@@ -186,14 +269,25 @@ data/
 │   ├── flame/
 │   ├── boilover/
 │   └── empty_pan/
-├── training/                   # Vincent — Edge Impulse exports
+├── edge_impulse/               # Vincent — Edge Impulse project
+├── training/                   # Vincent — model exports
 └── README.md                   # Vincent — data documentation
+
+infra/deepstream/
+├── README.md                   # Vincent — DeepStream setup
+├── config/                     # Vincent — DeepStream configs
+└── pipelines/                  # Vincent — DeepStream pipelines
 
 tests/unit/
 ├── test_capture.py             # Vincent
 ├── test_safety.py              # Vincent
-├── test_ui.py                  # Vincent
-└── test_audio.py               # Vincent
+├── test_caption_buffer.py      # Vincent
+└── test_pipeline.py            # Vincent
+
+tests/integration/
+├── test_frame_to_caption.py    # Vincent
+├── test_vlm_pipeline.py        # Vincent
+└── test_cv_pipeline.py         # Vincent
 ```
 
 #### Ella (ellamosquera2007)
@@ -219,12 +313,19 @@ infra/containers/
 ├── llm/                        # Ella
 │   ├── Dockerfile
 │   └── README.md
-└── deepstream/                 # Ella
+├── tensorrt-llm/               # Ella — TensorRT-LLM containers
+│   ├── Dockerfile
+│   └── README.md
+└── deepstream/                 # Vincent — DeepStream containers
     ├── Dockerfile
     └── README.md
 
+# TensorRT-LLM Integration
+src/edgechef/models/tensorrt_llm.py    # Ella — TensorRT-LLM wrapper
+src/edgechef/models/onnx_inference.py  # Ella — ONNX Runtime wrapper
+
 configs/
-├── prompts/                    # Ella — all prompt templates
+├── prompts/                    # Ishrith — all prompt templates (swapped)
 │   ├── system_prompt.txt
 │   ├── caption_prompt.txt
 │   └── summary_prompt.txt
@@ -235,12 +336,15 @@ configs/
 └── models/                     # Ella — model configs
     ├── vlm_config.yaml
     ├── llm_config.yaml
+    ├── tensorrt_config.yaml    # Ella — TensorRT-LLM config
+    ├── onnx_config.yaml        # Ella — ONNX Runtime config
     └── README.md
 
 notebooks/
 ├── experiments/                # Ella
 │   ├── vlm_benchmark.ipynb
 │   ├── llm_latency.ipynb
+│   ├── tensorrt_optimization.ipynb  # Ella — TensorRT-LLM experiments
 │   └── memory_profiling.ipynb
 ├── benchmarks/                 # Ella
 └── analysis/                   # Ella
@@ -248,16 +352,19 @@ notebooks/
 docs/
 ├── architecture.md             # Ella (with Ishrith review)
 ├── model-selection.md          # Ella
+├── nvidia-sdk-integration.md   # Ella — SDK documentation
 ├── benchmarks/                 # Ella
 │   ├── vlm_benchmarks.md
-│   └── llm_benchmarks.md
+│   ├── llm_benchmarks.md
+│   └── tensorrt_benchmarks.md
 └── research-log.md             # Ella
 
 tests/unit/
 ├── test_models.py              # Ella
 ├── test_vlm.py                 # Ella
 ├── test_llm.py                 # Ella
-└── test_prompts.py             # Ella
+├── test_tensorrt_llm.py        # Ella
+└── test_onnx.py                # Ella
 
 tests/integration/
 ├── test_vlm_inference.py       # Ella
@@ -844,7 +951,9 @@ infra/containers/deepstream/README.md
 **Blockers:** All Phase 1 critical-path tasks must be complete  
 **Success Criteria:** End-to-end demo: camera → captions → LLM response → display
 
-### 6.2 Ishrith's Tasks (Phase 2)
+### 6.2 Vincent's Tasks (Phase 2)
+
+**Note:** Tasks swapped from Ishrith to Vincent for Phase 2+.
 
 #### Task: mvp-wire-vlm
 
@@ -852,7 +961,7 @@ infra/containers/deepstream/README.md
 |-------|-------|
 | **ID** | mvp-wire-vlm |
 | **Title** | Wire Frame Sampler to VLM |
-| **Assignee** | Ishrith |
+| **Assignee** | Vincent |
 | **Priority** | P0 — Critical Path |
 | **Dependencies** | mvp-frame-sampler, mvp-vlm-container |
 | **Blocks** | mvp-caption-buffer |
@@ -909,7 +1018,7 @@ class PipelineOrchestrator:
 |-------|-------|
 | **ID** | mvp-caption-buffer |
 | **Title** | Implement Caption Ring Buffer |
-| **Assignee** | Ishrith |
+| **Assignee** | Vincent |
 | **Priority** | P0 — Critical Path |
 | **Dependencies** | mvp-wire-vlm |
 | **Blocks** | mvp-llm-prompt |
@@ -982,7 +1091,7 @@ class CaptionBuffer:
 |-------|-------|
 | **ID** | mvp-integration-test |
 | **Title** | End-to-End Integration Test |
-| **Assignee** | Ishrith |
+| **Assignee** | Vincent |
 | **Priority** | P1 — High |
 | **Dependencies** | mvp-tts |
 | **Blocks** | None (end of phase) |
@@ -1006,7 +1115,9 @@ docs/benchmarks/integration_test_results.md
 
 ---
 
-### 6.3 Vincent's Tasks (Phase 2)
+### 6.3 Ishrith's Tasks (Phase 2)
+
+**Note:** Tasks swapped from Vincent to Ishrith for Phase 2+.
 
 #### Task: mvp-llm-prompt
 
@@ -1014,7 +1125,7 @@ docs/benchmarks/integration_test_results.md
 |-------|-------|
 | **ID** | mvp-llm-prompt |
 | **Title** | Build LLM Prompt Template |
-| **Assignee** | Vincent |
+| **Assignee** | Ishrith |
 | **Priority** | P0 — Critical Path |
 | **Dependencies** | mvp-caption-buffer, mvp-llm-container |
 | **Blocks** | mvp-web-ui |
@@ -1035,12 +1146,10 @@ Design and implement the LLM prompt structure. Wire caption buffer to LLM for te
 ```
 configs/prompts/system_prompt.txt
 configs/prompts/user_prompt_template.txt
-src/edgechef/ui/prompt_builder.py      # New file in Vincent's UI module
-tests/unit/test_prompts.py             # Moved to Ella per ownership
+src/edgechef/ui/prompt_builder.py      # Ishrith's UI module
+tests/unit/test_prompt_builder.py      # Ishrith
 docs/prompt-engineering.md
 ```
-
-**Note:** Coordinate with Ella on `tests/unit/test_prompts.py` ownership.
 
 **Prompt Structure:**
 ```
@@ -1075,7 +1184,7 @@ What should I do next? Be concise.
 |-------|-------|
 | **ID** | mvp-web-ui |
 | **Title** | Stand Up Web UI |
-| **Assignee** | Vincent |
+| **Assignee** | Ishrith |
 | **Priority** | P0 — Critical Path |
 | **Dependencies** | mvp-llm-prompt |
 | **Blocks** | mvp-tts |
@@ -1146,7 +1255,7 @@ app = FastAPI(title="EdgeChef")
 |-------|-------|
 | **ID** | mvp-tts |
 | **Title** | Add TTS Output |
-| **Assignee** | Vincent |
+| **Assignee** | Ishrith |
 | **Priority** | P1 — High |
 | **Dependencies** | mvp-web-ui |
 | **Blocks** | mvp-integration-test |
@@ -1279,7 +1388,9 @@ docs/benchmarks/multi_camera_results.md
 **Blockers:** cv-train-detector must be complete  
 **Success Criteria:** Hazards detected in < 200ms with visual + audio alert
 
-### 7.2 Ishrith's Tasks (Phase 3)
+### 7.2 Vincent's Tasks (Phase 3)
+
+**Note:** Tasks swapped from Ishrith to Vincent for Phase 3.
 
 #### Task: cv-integrate-detector
 
@@ -1287,7 +1398,7 @@ docs/benchmarks/multi_camera_results.md
 |-------|-------|
 | **ID** | cv-integrate-detector |
 | **Title** | Integrate CV Detector into Pipeline |
-| **Assignee** | Ishrith |
+| **Assignee** | Vincent |
 | **Priority** | P0 — Critical Path |
 | **Dependencies** | cv-train-detector |
 | **Blocks** | cv-ui-alert |
@@ -1318,7 +1429,7 @@ tests/integration/test_cv_pipeline.py
 |-------|-------|
 | **ID** | cv-ui-alert |
 | **Title** | Wire CV Alert to UI |
-| **Assignee** | Ishrith |
+| **Assignee** | Vincent |
 | **Priority** | P1 — High |
 | **Dependencies** | cv-integrate-detector |
 | **Blocks** | cv-hazard-test |
@@ -1336,14 +1447,16 @@ Wire CV detector output to web UI red-banner alert. Alert should appear immediat
 **Files to Create/Modify:**
 ```
 src/edgechef/pipeline/orchestrator.py  # Wire alert
-src/edgechef/ui/routes.py              # Coordinate with Vincent
+src/edgechef/ui/routes.py              # UI integration (coordinate with Ishrith)
 ```
 
-**Note:** Coordinate with Vincent on UI changes — Ishrith handles pipeline, Vincent handles UI template/JS.
+**Note:** Coordinate with Ishrith on UI changes — Vincent handles pipeline, Ishrith handles UI template/JS.
 
 ---
 
-### 7.3 Vincent's Tasks (Phase 3)
+### 7.3 Ishrith's Tasks (Phase 3)
+
+**Note:** Tasks swapped from Vincent to Ishrith for Phase 3.
 
 #### Task: cv-audio-alert
 
@@ -1351,7 +1464,7 @@ src/edgechef/ui/routes.py              # Coordinate with Vincent
 |-------|-------|
 | **ID** | cv-audio-alert |
 | **Title** | Wire CV Alert to Audio |
-| **Assignee** | Vincent |
+| **Assignee** | Ishrith |
 | **Priority** | P1 — High |
 | **Dependencies** | cv-integrate-detector |
 | **Blocks** | cv-hazard-test |
@@ -1382,7 +1495,7 @@ data/sounds/           # Alert sound files
 |-------|-------|
 | **ID** | cv-hazard-test |
 | **Title** | Test Hazard Scenarios |
-| **Assignee** | Vincent |
+| **Assignee** | Ishrith |
 | **Priority** | P1 — High |
 | **Dependencies** | cv-ui-alert, cv-audio-alert |
 | **Blocks** | None |
@@ -1440,8 +1553,9 @@ Let user choose recipe from preloaded list in UI.
 
 **Files to Create/Modify:**
 ```
-src/edgechef/pipeline/orchestrator.py  # Recipe switching
-configs/recipes/                        # Coordinate with Ella
+src/edgechef/ui/routes.py              # Recipe switching (Ishrith)
+src/edgechef/ui/templates/recipe.html  # Recipe selection UI (Ishrith)
+configs/recipes/                       # Coordinate with Ella
 ```
 
 ---
@@ -1472,7 +1586,7 @@ Store annotated cooking session video to disk.
 **Files to Create/Modify:**
 ```
 src/edgechef/capture/video_recorder.py
-src/edgechef/ui/templates/index.html  # Recording button
+src/edgechef/ui/templates/index.html  # Recording button (coordinate with Ishrith)
 configs/settings.yaml                 # Recording config
 ```
 
@@ -1504,7 +1618,10 @@ LLM can set and manage visual countdown timers.
 **Files to Create/Modify:**
 ```
 src/edgechef/models/llm_wrapper.py    # Timer parsing
-src/edgechef/ui/routes.py             # Coordinate with Vincent
+src/edgechef/ui/routes.py             # Coordinate with Ishrith
+src/edgechef/ui/templates/index.html  # Timer display (coordinate with Ishrith)
+configs/prompts/system_prompt.txt     # Timer instructions (coordinate with Ishrith)
+```
 configs/prompts/system_prompt.txt     # Timer instructions
 ```
 
@@ -1832,23 +1949,30 @@ All interface contracts are defined in the Technical Specifications section of e
 
 ### 17.2 Phase 2 Status
 
+**Note:** Tasks swapped between Ishrith and Vincent starting from Phase 2.
+
 | Task | Assignee | Status | PR | Notes |
 |------|----------|--------|-----|-------|
-| mvp-wire-vlm | Ishrith | ⚪ Not Started | — | Connect real VLM on Jetson |
+| mvp-wire-vlm | Vincent | ⚪ Not Started | — | Connect real VLM on Jetson |
+| mvp-caption-buffer | Vincent | ⚪ Not Started | — | Ring buffer for captions |
+| mvp-integration-test | Vincent | ⚪ Not Started | — | E2E integration test |
 | mvp-llm-prompt | Ishrith | ⚪ Not Started | — | Real prompt engineering |
-| mvp-integration-test | Ishrith | ⚪ Not Started | — | |
+| mvp-web-ui | Ishrith | ⚪ Not Started | — | Web UI with real LLM |
+| mvp-tts | Ishrith | ⚪ Not Started | — | TTS integration |
 | multi-batch-infer | Ella | ⚪ Not Started | — | Stretch |
 | multi-merge-captions | Ella | ⚪ Not Started | — | Stretch |
 | multi-e2e-test | Ella | ⚪ Not Started | — | Stretch |
 
 ### 17.3 Phase 3 Status
 
+**Note:** Tasks swapped between Ishrith and Vincent for Phase 3.
+
 | Task | Assignee | Status | PR | Notes |
 |------|----------|--------|-----|-------|
-| cv-integrate-detector | Ishrith | ⚪ Not Started | — | |
-| cv-ui-alert | Ishrith | ⚪ Not Started | — | |
-| cv-audio-alert | Vincent | ⚪ Not Started | — | |
-| cv-hazard-test | Vincent | ⚪ Not Started | — | |
+| cv-integrate-detector | Vincent | ⚪ Not Started | — | TensorRT integration |
+| cv-ui-alert | Vincent | ⚪ Not Started | — | Pipeline to UI alerts |
+| cv-audio-alert | Ishrith | ⚪ Not Started | — | Audio alerts |
+| cv-hazard-test | Ishrith | ⚪ Not Started | — | Hazard testing |
 
 ### 17.4 Phase 4 Status
 
