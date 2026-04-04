@@ -938,7 +938,6 @@ pre-commit autoupdate              # update hook versions
 
 ```bash
 # .env file
-SENTRY_DSN=                        # sentry error tracking
 LOG_LEVEL=DEBUG                    # logging verbosity
 MODEL_PATH=/path/to/models         # model directory
 CAMERA_DEVICE=0                    # camera index
