@@ -62,10 +62,14 @@ def _build_pipeline(args: argparse.Namespace, settings: dict) -> tuple:
             temperature=llm_cfg.get("temperature", 0.7),
         )
 
-    tts = create_tts(
-        engine=tts_cfg.get("engine", "auto"),
-        model=tts_cfg.get("voice", "en_US-amy-medium"),
-    ) if not args.no_audio else create_tts("null")
+    tts = (
+        create_tts(
+            engine=tts_cfg.get("engine", "auto"),
+            model=tts_cfg.get("voice", "en_US-amy-medium"),
+        )
+        if not args.no_audio
+        else create_tts("null")
+    )
 
     pipeline = CookingPipeline(config=config, captioner=captioner, reasoner=reasoner)
     app = create_app(pipeline=pipeline, tts=tts)
@@ -83,12 +87,14 @@ def main() -> None:
     )
 
     parser.add_argument(
-        "--recipe", "-r",
+        "--recipe",
+        "-r",
         default=None,
         help="recipe id to load (e.g. pasta_marinara)",
     )
     parser.add_argument(
-        "--camera", "-c",
+        "--camera",
+        "-c",
         type=int,
         default=None,
         help="camera device index (default: 0)",
@@ -109,7 +115,8 @@ def main() -> None:
         help="web server host (default: 0.0.0.0)",
     )
     parser.add_argument(
-        "--port", "-p",
+        "--port",
+        "-p",
         type=int,
         default=None,
         help="web server port (default: 8000)",

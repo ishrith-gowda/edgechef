@@ -126,9 +126,7 @@ class PromptBuilder:
         name = self._recipe.get("name", "Unknown Recipe")
         steps = self._recipe.get("steps", [])
 
-        steps_text = "\n".join(
-            f"  {s['number']}. {s['instruction']}" for s in steps
-        )
+        steps_text = "\n".join(f"  {s['number']}. {s['instruction']}" for s in steps)
 
         current = next(
             (s for s in steps if s["number"] == self._current_step),
@@ -139,9 +137,7 @@ class PromptBuilder:
 
         return name, steps_text, current_num, current_desc
 
-    def _format_observations(
-        self, items: list[TimestampedItem[Caption]]
-    ) -> tuple[str, str, str]:
+    def _format_observations(self, items: list[TimestampedItem[Caption]]) -> tuple[str, str, str]:
         """return (all_observations_text, latest_caption_text, latest_ts_str)."""
         if not items:
             return "(no observations yet)", "(no observations yet)", "??:??:??"
@@ -150,9 +146,7 @@ class PromptBuilder:
         context_items = items[:-1]
         latest = items[-1]
 
-        obs_lines = [
-            f"[{self._fmt_ts(item.timestamp)}] {item.data.text}" for item in context_items
-        ]
+        obs_lines = [f"[{self._fmt_ts(item.timestamp)}] {item.data.text}" for item in context_items]
         observations_text = "\n".join(obs_lines) if obs_lines else "(no prior observations)"
 
         return observations_text, latest.data.text, self._fmt_ts(latest.timestamp)

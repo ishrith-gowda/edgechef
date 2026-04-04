@@ -86,9 +86,12 @@ class EspeakTTS(BaseTTS):
 
         cmd = [
             "espeak-ng",
-            "-v", self._voice,
-            "-s", str(self._speed),
-            "-a", str(self._amplitude),
+            "-v",
+            self._voice,
+            "-s",
+            str(self._speed),
+            "-a",
+            str(self._amplitude),
             text,
         ]
         with contextlib.suppress(FileNotFoundError):
