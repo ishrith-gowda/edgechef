@@ -226,33 +226,33 @@ git branch -d feat/my-feature
 <type>: <description>
 ```
 
-### 4.3 types
+### 4.3 types (prefixes)
 
 | type | when to use |
 |------|-------------|
-| add | new feature or file |
-| fix | bug fix |
-| update | modify existing feature |
-| remove | delete code or feature |
-| refactor | code restructuring |
-| docs | documentation only |
-| test | test additions/changes |
-| chore | maintenance, deps |
-| wip | work in progress (squash before pr) |
+| `add:` | new feature or file |
+| `fix:` | bug fix |
+| `update:` | modify existing feature |
+| `remove:` | delete code or feature |
+| `refactor:` | code restructuring |
+| `docs:` | documentation only |
+| `test:` | test additions/changes |
+| `chore:` | maintenance, deps |
+| `wip:` | work in progress (squash before pr) |
 
 ### 4.4 examples
 
 ✅ **good commits**:
 ```
-add frame sampler with configurable fps
-fix memory leak in caption buffer
-update vlm latency benchmark results
-wire cv detector to alert overlay
-refactor pipeline to use async processing
+add: frame sampler with configurable fps
+fix: memory leak in caption buffer
+update: vlm latency benchmark results
+add: wire cv detector to alert overlay
+refactor: pipeline to use async processing
 docs: add api reference for capture module
 test: add unit tests for ring buffer
 chore: update tensorrt-llm to v0.9
-remove deprecated frame grabber class
+remove: deprecated frame grabber class
 ```
 
 ❌ **bad commits**:
