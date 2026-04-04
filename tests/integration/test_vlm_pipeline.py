@@ -4,16 +4,14 @@ from __future__ import annotations
 
 import time
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import numpy as np
-import pytest
 
 from edgechef.capture.frame_sampler import CapturedFrame, FrameSampler, FrameSamplerConfig
 from edgechef.models.llm_reasoner import MockLLMReasoner
 from edgechef.models.vlm_captioner import MockCaptioner
 from edgechef.pipeline.cooking_pipeline import CookingPipeline, PipelineConfig
-
 
 PROMPTS_DIR = str(Path(__file__).parent.parent.parent / "configs" / "prompts")
 RECIPES_DIR = str(Path(__file__).parent.parent.parent / "configs" / "recipes")
@@ -138,7 +136,9 @@ class TestCookingPipelineIntegration:
         captioner = MockCaptioner()
         reasoner = MockLLMReasoner()
 
-        with CookingPipeline(config=config, captioner=captioner, reasoner=reasoner, sampler=sampler) as pipeline:
+        with CookingPipeline(
+            config=config, captioner=captioner, reasoner=reasoner, sampler=sampler
+        ) as pipeline:
             assert pipeline.state.is_running
             time.sleep(0.5)
 

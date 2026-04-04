@@ -3,19 +3,18 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import time
+from collections.abc import AsyncGenerator
 from pathlib import Path
-from typing import AsyncGenerator
 
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse, StreamingResponse
-from fastapi.staticfiles import StaticFiles
 
 from edgechef.audio.tts import BaseTTS, NullTTS
 from edgechef.models.llm_reasoner import ReasoningResult
 from edgechef.pipeline.cooking_pipeline import CookingPipeline, PipelineState
-
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
 
@@ -48,10 +47,8 @@ def create_app(pipeline: CookingPipeline, tts: BaseTTS | None = None) -> FastAPI
     def _push_event(event_type: str, data: dict) -> None:
         payload = f"event: {event_type}\ndata: {json.dumps(data)}\n\n"
         for q in list(_subscribers):
-            try:
+            with contextlib.suppress(asyncio.QueueFull):
                 q.put_nowait(payload)
-            except asyncio.QueueFull:
-                pass
 
     def _on_guidance_sse(result: ReasoningResult) -> None:
         _push_event("guidance", {"text": result.text, "latency_ms": result.latency_ms})
@@ -90,9 +87,11 @@ def create_app(pipeline: CookingPipeline, tts: BaseTTS | None = None) -> FastAPI
             try:
                 # send initial state immediately
                 state = pipeline.state
-                yield (
-                    f"event: state\ndata: {json.dumps({'latest_guidance': state.latest_guidance, 'latest_caption': state.latest_caption})}\n\n"
-                )
+                state_data = {
+                    "latest_guidance": state.latest_guidance,
+                    "latest_caption": state.latest_caption,
+                }
+                yield f"event: state\ndata: {json.dumps(state_data)}\n\n"
                 while True:
                     try:
                         msg = await asyncio.wait_for(q.get(), timeout=15.0)

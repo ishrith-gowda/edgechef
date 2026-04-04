@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import shutil
 import subprocess
 import threading
@@ -90,10 +91,8 @@ class EspeakTTS(BaseTTS):
             "-a", str(self._amplitude),
             text,
         ]
-        try:
+        with contextlib.suppress(FileNotFoundError):
             subprocess.run(cmd, check=False, capture_output=True)
-        except FileNotFoundError:
-            pass
 
 
 class NullTTS(BaseTTS):
@@ -122,7 +121,9 @@ def create_tts(engine: str = "auto", **kwargs: object) -> BaseTTS:
 
     # auto: prefer piper if available, then espeak, then null
     if shutil.which("piper"):
-        return PiperTTS(**{k: v for k, v in kwargs.items() if k in ("model", "rate")})
+        piper_kwargs = {k: v for k, v in kwargs.items() if k in ("model", "rate")}
+        return PiperTTS(**piper_kwargs)
     if shutil.which("espeak-ng") or shutil.which("espeak"):
-        return EspeakTTS(**{k: v for k, v in kwargs.items() if k in ("voice", "speed", "amplitude")})
+        espeak_kwargs = {k: v for k, v in kwargs.items() if k in ("voice", "speed", "amplitude")}
+        return EspeakTTS(**espeak_kwargs)
     return NullTTS()

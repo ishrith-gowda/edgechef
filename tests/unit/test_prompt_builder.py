@@ -11,7 +11,6 @@ from edgechef.pipeline.caption_buffer import Caption, CaptionBuffer
 from edgechef.pipeline.prompt_builder import PromptBuilder
 from edgechef.utils.ring_buffer import TimestampedItem
 
-
 # path to real prompt templates (relative to repo root)
 PROMPTS_DIR = Path(__file__).parent.parent.parent / "configs" / "prompts"
 RECIPES_DIR = Path(__file__).parent.parent.parent / "configs" / "recipes"
@@ -50,7 +49,9 @@ class TestPromptBuilder:
         assert len(prompt) > 0
         assert "cooking" in prompt.lower() or "chef" in prompt.lower()
 
-    def test_build_user_message_no_recipe(self, builder: PromptBuilder, buffer_with_captions: CaptionBuffer) -> None:
+    def test_build_user_message_no_recipe(
+        self, builder: PromptBuilder, buffer_with_captions: CaptionBuffer
+    ) -> None:
         msg = builder.build_user_message(buffer_with_captions)
         assert isinstance(msg, str)
         assert len(msg) > 0
@@ -76,7 +77,9 @@ class TestPromptBuilder:
         msg = builder.build_user_message(buffer_with_captions)
         assert "boil water" in msg
 
-    def test_advance_step(self, builder: PromptBuilder, simple_recipe: dict, buffer_with_captions: CaptionBuffer) -> None:
+    def test_advance_step(
+        self, builder: PromptBuilder, simple_recipe: dict, buffer_with_captions: CaptionBuffer
+    ) -> None:
         builder.set_recipe(simple_recipe)
         builder.advance_step()
         msg = builder.build_user_message(buffer_with_captions)
@@ -93,14 +96,20 @@ class TestPromptBuilder:
 
     def test_build_compaction_prompt(self, builder: PromptBuilder) -> None:
         items = [
-            TimestampedItem(timestamp=1.0, data=Caption(text="onions in pan", timestamp=1.0, frame_index=0)),
-            TimestampedItem(timestamp=2.0, data=Caption(text="oil shimmering", timestamp=2.0, frame_index=1)),
+            TimestampedItem(
+                timestamp=1.0, data=Caption(text="onions in pan", timestamp=1.0, frame_index=0)
+            ),
+            TimestampedItem(
+                timestamp=2.0, data=Caption(text="oil shimmering", timestamp=2.0, frame_index=1)
+            ),
         ]
         prompt = builder.build_compaction_prompt(items)
         assert "onions in pan" in prompt
         assert "oil shimmering" in prompt
 
-    def test_load_pasta_marinara_recipe(self, builder: PromptBuilder, buffer_with_captions: CaptionBuffer) -> None:
+    def test_load_pasta_marinara_recipe(
+        self, builder: PromptBuilder, buffer_with_captions: CaptionBuffer
+    ) -> None:
         builder.load_recipe("pasta_marinara")
         msg = builder.build_user_message(buffer_with_captions)
         assert "Pasta Marinara" in msg or "pasta" in msg.lower()

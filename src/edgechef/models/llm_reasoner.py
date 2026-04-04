@@ -137,4 +137,7 @@ class MockLLMReasoner(BaseLLMReasoner):
         return ReasoningResult(text=text, latency_ms=self._latency_ms, timestamp=time.time())
 
     def summarize(self, prompt: str) -> str:  # noqa: ARG002
-        return "Earlier, the cook prepared the workspace, began heating oil, and started chopping vegetables."
+        return (
+            "Earlier, the cook prepared the workspace, "
+            "began heating oil, and started chopping vegetables."
+        )

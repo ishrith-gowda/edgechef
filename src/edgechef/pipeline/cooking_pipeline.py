@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Callable
 
 from edgechef.capture.frame_sampler import CapturedFrame, FrameSampler, FrameSamplerConfig
 from edgechef.models.llm_reasoner import BaseLLMReasoner, ReasoningResult

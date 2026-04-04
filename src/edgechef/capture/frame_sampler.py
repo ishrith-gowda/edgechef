@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import contextlib
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from queue import Empty, Queue
 
 import cv2
@@ -75,7 +76,9 @@ class FrameSampler:
         self._cap.set(cv2.CAP_PROP_FRAME_HEIGHT, self._config.height)
 
         self._stop_event.clear()
-        self._thread = threading.Thread(target=self._capture_loop, daemon=True, name="frame-sampler")
+        self._thread = threading.Thread(
+            target=self._capture_loop, daemon=True, name="frame-sampler"
+        )
         self._thread.start()
 
     def stop(self) -> None:
@@ -133,21 +136,20 @@ class FrameSampler:
 
             # drop oldest frame if queue is full to avoid stale data
             if self._queue.full():
-                try:
+                with contextlib.suppress(Empty):
                     self._queue.get_nowait()
-                except Empty:
-                    pass
 
             self._queue.put(captured)
             next_capture += interval
 
     def _save_frame(self, captured: CapturedFrame) -> None:
         """save frame to disk as jpeg."""
-        import os
+        from pathlib import Path
 
-        os.makedirs(self._config.save_dir, exist_ok=True)  # type: ignore[arg-type]
-        filename = f"{self._config.save_dir}/frame_{captured.frame_index:06d}_{captured.timestamp:.3f}.jpg"
-        cv2.imwrite(filename, captured.frame)
+        save_path = Path(self._config.save_dir)  # type: ignore[arg-type]
+        save_path.mkdir(parents=True, exist_ok=True)
+        filename = save_path / f"frame_{captured.frame_index:06d}_{captured.timestamp:.3f}.jpg"
+        cv2.imwrite(str(filename), captured.frame)
 
     def __enter__(self) -> FrameSampler:
         self.start()

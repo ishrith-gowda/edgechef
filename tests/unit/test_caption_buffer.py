@@ -6,7 +6,7 @@ import time
 
 import pytest
 
-from edgechef.pipeline.caption_buffer import Caption, CaptionBuffer
+from edgechef.pipeline.caption_buffer import CaptionBuffer
 
 
 class TestCaptionBuffer:
@@ -15,7 +15,8 @@ class TestCaptionBuffer:
         assert len(buf) == 0
 
     def test_init_invalid_triggers(self) -> None:
-        with pytest.raises(ValueError, match="compaction_size must be less than compaction_trigger"):
+        err_match = "compaction_size must be less than compaction_trigger"
+        with pytest.raises(ValueError, match=err_match):
             CaptionBuffer(capacity=10, compaction_trigger=5, compaction_size=5)
 
     def test_add_and_get_all(self) -> None:
