@@ -1,0 +1,7 @@
+FROM dustynv/tensorrt_llm:0.12-r36.4.0
+
+# autoawq is required to load AWQ-quantized HuggingFace models via TRT-LLM.
+# Installed at build time so the container has no runtime network dependency.
+RUN pip install --no-cache-dir --no-deps --index-url https://pypi.org/simple/ "autoawq==0.2.7"
+
+EXPOSE 8000

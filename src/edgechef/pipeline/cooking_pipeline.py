@@ -12,6 +12,7 @@ from edgechef.models.llm_reasoner import BaseLLMReasoner, ReasoningResult
 from edgechef.models.vlm_captioner import BaseCaptioner, CaptionResult
 from edgechef.pipeline.caption_buffer import CaptionBuffer
 from edgechef.pipeline.prompt_builder import PromptBuilder
+from edgechef.safety.detector import BaseHazardDetector, DetectionResult
 
 
 @dataclass
@@ -40,6 +41,10 @@ class PipelineConfig:
     # paths for disk frame saving (None = disabled)
     frame_save_dir: str | None = None
 
+    # fast-path CV detector
+    detector_fps: float = 2.0
+    alert_debounce_s: float = 3.0
+
 
 @dataclass
 class PipelineState:
@@ -47,6 +52,7 @@ class PipelineState:
 
     latest_caption: str = ""
     latest_guidance: str = ""
+    latest_alert: DetectionResult | None = None
     caption_latency_ms: float = 0.0
     llm_latency_ms: float = 0.0
     frame_count: int = 0
@@ -56,6 +62,7 @@ class PipelineState:
 
 GuidanceCallback = Callable[[ReasoningResult], None]
 CaptionCallback = Callable[[CaptionResult], None]
+AlertCallback = Callable[[DetectionResult], None]
 
 
 class CookingPipeline:
@@ -86,10 +93,12 @@ class CookingPipeline:
         captioner: BaseCaptioner,
         reasoner: BaseLLMReasoner,
         sampler: FrameSampler | None = None,
+        detector: BaseHazardDetector | None = None,
     ) -> None:
         self._config = config
         self._captioner = captioner
         self._reasoner = reasoner
+        self._detector = detector
 
         if sampler is None:
             sampler_config = FrameSamplerConfig(
@@ -124,10 +133,15 @@ class CookingPipeline:
         self._stop_event = threading.Event()
         self._capture_thread: threading.Thread | None = None
         self._reasoning_thread: threading.Thread | None = None
+        self._detector_thread: threading.Thread | None = None
 
         # optional callbacks for external listeners (e.g. UI via SSE)
         self._guidance_callbacks: list[GuidanceCallback] = []
         self._caption_callbacks: list[CaptionCallback] = []
+        self._alert_callbacks: list[AlertCallback] = []
+
+        # per-class debounce: tracks last time each hazard was reported
+        self._last_alert_time: dict[str, float] = {}
 
     # ------------------------------------------------------------------
     # lifecycle
@@ -151,18 +165,25 @@ class CookingPipeline:
         self._capture_thread.start()
         self._reasoning_thread.start()
 
+        if self._detector is not None:
+            self._detector_thread = threading.Thread(
+                target=self._detector_loop, daemon=True, name="pipeline-detector"
+            )
+            self._detector_thread.start()
+
     def stop(self) -> None:
         """stop all threads and release resources."""
         self._stop_event.set()
         self._sampler.stop()
         self.state.is_running = False
 
-        for thread in (self._capture_thread, self._reasoning_thread):
+        for thread in (self._capture_thread, self._reasoning_thread, self._detector_thread):
             if thread is not None:
                 thread.join(timeout=10.0)
 
         self._capture_thread = None
         self._reasoning_thread = None
+        self._detector_thread = None
 
     # ------------------------------------------------------------------
     # callbacks
@@ -175,6 +196,10 @@ class CookingPipeline:
     def add_caption_callback(self, cb: CaptionCallback) -> None:
         """register a callback invoked whenever a new caption is produced."""
         self._caption_callbacks.append(cb)
+
+    def add_alert_callback(self, cb: AlertCallback) -> None:
+        """register a callback invoked whenever a hazard is detected."""
+        self._alert_callbacks.append(cb)
 
     # ------------------------------------------------------------------
     # threads
@@ -237,6 +262,45 @@ class CookingPipeline:
 
             # wait before the next reasoning cycle
             self._stop_event.wait(timeout=self._config.reasoning_interval)
+
+    def _detector_loop(self) -> None:
+        """fast-path CV loop: runs hazard detector at detector_fps with per-class debounce."""
+        interval = 1.0 / self._config.detector_fps
+        next_run = time.monotonic()
+
+        while not self._stop_event.is_set():
+            now = time.monotonic()
+            if now < next_run:
+                time.sleep(min(next_run - now, 0.05))
+                continue
+
+            captured: CapturedFrame | None = self._sampler.get_frame(timeout=0.1)
+            if captured is None:
+                next_run += interval
+                continue
+
+            try:
+                result = self._detector.detect(captured.frame)  # type: ignore[union-attr]
+            except Exception:  # noqa: BLE001
+                next_run += interval
+                continue
+
+            if result is not None and self._is_alert_allowed(result):
+                self._last_alert_time[result.hazard.value] = time.time()
+                self.state.latest_alert = result
+                self.state.last_updated = time.time()
+                for cb in self._alert_callbacks:
+                    try:
+                        cb(result)
+                    except Exception:  # noqa: BLE001
+                        pass
+
+            next_run += interval
+
+    def _is_alert_allowed(self, result: DetectionResult) -> bool:
+        """return True if the hazard has not been reported within the debounce window."""
+        last = self._last_alert_time.get(result.hazard.value, 0.0)
+        return (time.time() - last) >= self._config.alert_debounce_s
 
     # ------------------------------------------------------------------
     # compaction helper

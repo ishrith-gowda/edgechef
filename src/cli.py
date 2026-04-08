@@ -19,18 +19,45 @@ def _load_settings(settings_path: str) -> dict:
         return yaml.safe_load(f) or {}
 
 
+def _warmup(captioner: object, reasoner: object) -> None:
+    """fire one dummy request to each service to eliminate cold-start latency."""
+    import numpy as np
+    from edgechef.models.vlm_captioner import MockCaptioner
+    from edgechef.models.llm_reasoner import MockLLMReasoner
+
+    if isinstance(captioner, MockCaptioner) or isinstance(reasoner, MockLLMReasoner):
+        return  # nothing to warm up in mock mode
+
+    print("  warming up VLM … ", end="", flush=True)
+    try:
+        captioner.caption(np.zeros((64, 64, 3), dtype=np.uint8))  # type: ignore[union-attr]
+        print("ok")
+    except Exception as e:  # noqa: BLE001
+        print(f"warning: {e}")
+
+    print("  warming up LLM … ", end="", flush=True)
+    try:
+        reasoner.summarize("warm up")  # type: ignore[union-attr]
+        print("ok")
+    except Exception as e:  # noqa: BLE001
+        print(f"warning: {e}")
+
+
 def _build_pipeline(args: argparse.Namespace, settings: dict) -> tuple:
     """construct pipeline, tts, and fastapi app from args + settings."""
     from edgechef.audio.tts import create_tts
     from edgechef.models.llm_reasoner import LLMReasoner, MockLLMReasoner
     from edgechef.models.vlm_captioner import MockCaptioner, VLMCaptioner
     from edgechef.pipeline.cooking_pipeline import CookingPipeline, PipelineConfig
-    from edgechef.ui.server import create_app
+    from edgechef.safety.detector import MockHazardDetector, TensorRTHazardDetector
+    from edgechef.ui.app import create_app
 
     cam_cfg = settings.get("camera", {})
     buf_cfg = settings.get("buffer", {})
+    alert_cfg = settings.get("alerts", {})
     srv_cfg = settings.get("server", {})
     tts_cfg = settings.get("tts", {})
+    cv_cfg = settings.get("models", {}).get("cv", {})
 
     config = PipelineConfig(
         camera_device=args.camera if args.camera is not None else cam_cfg.get("device", 0),
@@ -44,11 +71,14 @@ def _build_pipeline(args: argparse.Namespace, settings: dict) -> tuple:
         recipes_dir=args.recipes_dir,
         recipe_id=args.recipe,
         reasoning_interval=args.reasoning_interval,
+        detector_fps=cam_cfg.get("fps_fast_path", 2.0),
+        alert_debounce_s=alert_cfg.get("debounce_seconds", 3.0),
     )
 
     if args.mock:
         captioner = MockCaptioner()
         reasoner = MockLLMReasoner()
+        detector = MockHazardDetector()
     else:
         vlm_cfg = settings.get("models", {}).get("vlm", {})
         llm_cfg = settings.get("models", {}).get("llm", {})
@@ -57,10 +87,15 @@ def _build_pipeline(args: argparse.Namespace, settings: dict) -> tuple:
             max_tokens=vlm_cfg.get("max_tokens", 100),
         )
         reasoner = LLMReasoner(
-            base_url=args.llm_url or "http://localhost:8000",
+            base_url=args.llm_url or "http://localhost:11434",
             max_tokens=llm_cfg.get("max_tokens", 150),
             temperature=llm_cfg.get("temperature", 0.7),
         )
+        engine_path = cv_cfg.get("engine_path", "models/hazard_detector.engine")
+        detector = TensorRTHazardDetector(
+            engine_path=engine_path,
+            confidence_threshold=cv_cfg.get("confidence_threshold", 0.8),
+        ) if Path(engine_path).exists() else None
 
     tts = (
         create_tts(
@@ -71,7 +106,11 @@ def _build_pipeline(args: argparse.Namespace, settings: dict) -> tuple:
         else create_tts("null")
     )
 
-    pipeline = CookingPipeline(config=config, captioner=captioner, reasoner=reasoner)
+    if not args.mock:
+        print("warming up models:")
+        _warmup(captioner, reasoner)
+
+    pipeline = CookingPipeline(config=config, captioner=captioner, reasoner=reasoner, detector=detector)
     app = create_app(pipeline=pipeline, tts=tts)
 
     host = args.host or srv_cfg.get("host", "0.0.0.0")
@@ -107,7 +146,7 @@ def main() -> None:
     parser.add_argument(
         "--llm-url",
         default=None,
-        help="LLM container API base URL (default: http://localhost:8000)",
+        help="LLM container API base URL (default: http://localhost:11434)",
     )
     parser.add_argument(
         "--host",

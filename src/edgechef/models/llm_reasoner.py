@@ -62,7 +62,7 @@ class LLMReasoner(BaseLLMReasoner):
     def __init__(
         self,
         base_url: str = "http://localhost:8000",
-        model: str = "llama-3.2-3b-instruct",
+        model: str = "qwen2.5-1.5b-instruct",
         max_tokens: int = 150,
         temperature: float = 0.7,
         timeout: float = 15.0,

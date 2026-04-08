@@ -19,6 +19,19 @@ from edgechef.audio.tts import BaseTTS
 if TYPE_CHECKING:
     from edgechef.models.llm_reasoner import ReasoningResult
     from edgechef.pipeline.cooking_pipeline import CookingPipeline, PipelineState
+    from edgechef.safety.detector import DetectionResult
+
+
+_ALERT_MESSAGES: dict[str, str] = {
+    "smoke": "Smoke detected — check your pan immediately!",
+    "fire": "Fire detected — move away and take action now!",
+    "boilover": "Boiling over — reduce heat immediately!",
+    "empty_pan": "Unattended heat detected — pan appears empty!",
+}
+
+
+def _alert_message(hazard_type: str) -> str:
+    return _ALERT_MESSAGES.get(hazard_type, f"Hazard detected: {hazard_type}")
 
 
 def create_router(
@@ -44,6 +57,24 @@ def create_router(
         player.enqueue(result.text)
 
     pipeline.add_guidance_callback(_on_guidance_tts)
+
+    # alert audio: immediate, distinct from the TTS queue
+    def _play_alert_audio(text: str) -> None:
+        """speak alert text immediately on a dedicated thread, bypassing the TTS queue."""
+        tts.speak_async(text)
+
+    def _on_alert(result: DetectionResult) -> None:
+        _push_event(
+            "alert",
+            {
+                "type": result.hazard.value,
+                "confidence": round(result.confidence, 3),
+                "message": _alert_message(result.hazard.value),
+            },
+        )
+        _play_alert_audio(_alert_message(result.hazard.value))
+
+    pipeline.add_alert_callback(_on_alert)
 
     # ------------------------------------------------------------------
     # sse subscriber management
@@ -80,15 +111,23 @@ def create_router(
     async def get_state() -> dict:
         """return current pipeline state as json."""
         state: PipelineState = pipeline.state
+        alert = state.latest_alert
         return {
             "latest_caption": state.latest_caption,
             "latest_guidance": state.latest_guidance,
+            "latest_alert": {
+                "type": alert.hazard.value,
+                "confidence": round(alert.confidence, 3),
+                "message": _alert_message(alert.hazard.value),
+                "timestamp": alert.timestamp,
+            } if alert is not None else None,
             "caption_latency_ms": round(state.caption_latency_ms, 1),
             "llm_latency_ms": round(state.llm_latency_ms, 1),
             "frame_count": state.frame_count,
             "is_running": state.is_running,
             "last_updated": state.last_updated,
             "is_muted": player.is_muted,
+            "recipe": pipeline._prompt_builder.recipe_state(),  # noqa: SLF001
         }
 
     @router.get("/api/events")
@@ -124,6 +163,7 @@ def create_router(
     async def advance_step() -> dict:
         """advance to the next recipe step."""
         pipeline._prompt_builder.advance_step()  # noqa: SLF001
+        _push_event("recipe", pipeline._prompt_builder.recipe_state())  # noqa: SLF001
         return {"ok": True}
 
     @router.post("/api/mute")

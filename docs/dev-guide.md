@@ -176,14 +176,25 @@ from your local machine:
 ./infra/scripts/run-tests-jetson.sh
 ```
 
+### starting inference servers on jetson
+
+```bash
+# VLM — moondream2 on port 8899
+bash infra/jetson/start_vlm.sh
+
+# LLM — Ollama (qwen2.5:1.5b) on port 11434
+bash infra/jetson/start_llm.sh
+```
+
 ### important directories on jetson
 
 | path | what |
 |------|------|
 | `/home/evi/edgechef` | project code |
-| `/home/evi/models` | model files (not in git) |
-| `/home/evi/data` | test videos/images |
-| `/home/evi/logs` | runtime logs |
+| `~/data/models/huggingface` | moondream2 hf cache (mounted into vlm container) |
+| `~/data/models/ollama` | ollama model store (mounted into llm container) |
+| `~/data/test_images` | test images |
+| `~/data/recordings` | session recordings |
 
 ---
 

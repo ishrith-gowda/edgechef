@@ -1,0 +1,16 @@
+FROM dustynv/transformers:r36.2.0
+
+# The base image ships an old safetensors .so (missing _safe_open_handle) and a
+# newer accelerate; pip --ignore-installed cannot overwrite native .so files in-place.
+# Remove both directories first so pip lays down clean aarch64 binaries.
+# moondream2 @ 2024-05-20 is pre-StaticCache so base transformers 4.36.1 is sufficient.
+RUN rm -rf \
+        /usr/local/lib/python3.10/dist-packages/safetensors* \
+        /usr/local/lib/python3.10/dist-packages/accelerate* && \
+    pip install --no-cache-dir \
+        "safetensors==0.4.3" \
+        "accelerate==0.25.0" \
+        einops pillow && \
+    pip install --no-cache-dir --ignore-installed flask
+
+EXPOSE 8899

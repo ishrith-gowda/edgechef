@@ -111,28 +111,57 @@ python3 -c "import cv2; print(cv2.getBuildInformation())" | grep CUDA
 ### 4. pull containers
 
 ```bash
-# vlm container for NanoVLM / Jetson AI Lab
-docker pull dustynv/nano_llm:r36.2.0
+# vlm container (dustynv/transformers — hosts moondream2)
+docker pull dustynv/transformers:r36.2.0
 
-# llm container for TensorRT-LLM
-docker pull nvcr.io/nvidia/tensorrt-llm:latest
+# llm container (Ollama — serves qwen2.5:1.5b)
+docker pull dustynv/ollama:r36.4.0
 
 # verify images
-docker images | grep -E 'nano_llm|tensorrt-llm'
+docker images | grep -E 'transformers|ollama'
 ```
 
-### 5. quick inference sanity check
+### 5. pre-download model weights (one-time)
+
+model weights are stored in host directories so containers start instantly.
 
 ```bash
-python3 - <<'PY'
-from edgechef.models import load_model_config, VLMWrapper, LLMWrapper
+# vlm weights — moondream2 @ 2024-05-20 (stored in HF cache format)
+mkdir -p ~/data/models/huggingface
+# run the VLM container once to pull weights, or use huggingface-cli:
+docker run --rm \
+  -v ~/data/models/huggingface:/data/models/huggingface \
+  -e HF_HOME=/data/models/huggingface \
+  dustynv/transformers:r36.2.0 \
+  python3 -c "
+from transformers import AutoModelForCausalLM, AutoTokenizer
+AutoTokenizer.from_pretrained('vikhyatk/moondream2', revision='2024-05-20', trust_remote_code=True)
+AutoModelForCausalLM.from_pretrained('vikhyatk/moondream2', revision='2024-05-20', trust_remote_code=True)
+print('done')
+"
 
-config = load_model_config()
-vlm = VLMWrapper(config["vlm"])
-llm = LLMWrapper(config["llm"])
-print("VLM image available:", vlm.verify_container_available())
-print("LLM image available:", llm.verify_container_available())
-PY
+# llm weights — qwen2.5:1.5b is pulled by start_llm.sh automatically
+mkdir -p ~/data/models/ollama
+```
+
+### 6. start inference servers
+
+```bash
+# start the VLM server (moondream2 on port 8899)
+bash infra/jetson/start_vlm.sh
+
+# start the LLM server (Ollama / qwen2.5:1.5b on port 11434)
+bash infra/jetson/start_llm.sh
+```
+
+### 7. quick inference sanity check
+
+```bash
+# check VLM
+curl -sf http://localhost:8899/healthz && echo "VLM ok"
+
+# check LLM
+curl -sf http://localhost:11434/api/tags | python3 -c "import sys,json; d=json.load(sys.stdin); print('LLM ok, models:', [m['name'] for m in d.get('models',[])])"
 ```
 
 ### 6. verify camera
@@ -160,17 +189,19 @@ cap.release()
 ├── src/                       # source code (synced from git)
 ├── tests/                     # tests (synced from git)
 ├── configs/                   # configs (synced from git)
-├── models/                    # model files (jetson only, large)
-│   ├── vlm/                   # vlm weights
-│   ├── llm/                   # llm weights (int4)
-│   └── cv/                    # cv detector engine
-├── data/                      # local data (jetson only)
-│   ├── test_images/           # test images
-│   └── recordings/            # session recordings
-└── logs/                      # runtime logs (jetson only)
+├── infra/                     # infrastructure scripts (synced from git)
+│   ├── docker/                # Dockerfiles for VLM and LLM containers
+│   ├── jetson/                # start_vlm.sh, start_llm.sh, this README
+│   └── scripts/               # vlm_server.py, llm_server.py (run inside containers)
+└── ~/data/                    # model cache + data (host, not in git)
+    ├── models/
+    │   ├── huggingface/       # moondream2 HF cache (mounted into VLM container)
+    │   └── ollama/            # Ollama model store (mounted into LLM container)
+    ├── test_images/           # test images
+    └── recordings/            # session recordings
 ```
 
-note: `models/`, `data/`, and `logs/` are in `.gitignore` and exist only on jetson.
+note: `~/data/` lives in the user's home directory and is not tracked by git.
 
 ---
 
