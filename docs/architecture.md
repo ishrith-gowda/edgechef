@@ -83,9 +83,10 @@ edgechef is a dual-path real-time cooking assistant running on nvidia jetson ori
 - handles camera errors and reconnection
 
 ### vlm captioner
-- uses nanovlm or llava-tiny from jetson ai lab
+- uses `vikhyatk/moondream2` @ revision `2024-05-20` via `dustynv/transformers:r36.2.0`
+- served as an openai-compatible flask server on port 8899 (`infra/scripts/vlm_server.py`)
+- runs in fp16 on jetson gpu; uses `encode_image` + `answer_question` api
 - produces one-sentence text descriptions
-- optimized with tensorrt
 
 ### ring buffer
 - fixed-size circular buffer (30 slots)
@@ -93,7 +94,8 @@ edgechef is a dual-path real-time cooking assistant running on nvidia jetson ori
 - supports llm-driven compaction
 
 ### llm reasoner
-- llama 3.2 3b int4 via tensorrt-llm
+- `qwen2.5:1.5b` served by ollama via `dustynv/ollama:r36.4.0` on port 11434
+- openai-compatible `/v1/chat/completions` endpoint
 - receives rolling context + current observation
 - generates guidance text
 
@@ -109,14 +111,15 @@ edgechef is a dual-path real-time cooking assistant running on nvidia jetson ori
 
 ## memory budget
 
-| component | estimated memory |
-|-----------|-----------------|
-| vlm | ~2000 mb |
-| llm | ~3500 mb |
-| cv | ~300 mb |
-| system | ~500 mb |
-| buffer | ~700 mb |
-| **total** | **~7000 mb** |
+| component | model | estimated memory |
+|-----------|-------|-----------------|
+| vlm | moondream2 fp16 | ~4000 mb |
+| llm | qwen2.5:1.5b (ollama) | ~1500 mb |
+| cv | tensorrt detector | ~300 mb |
+| system | os + python | ~500 mb |
+| **total** | | **~6300 mb** |
+
+note: jetson orin nano has 8gb unified memory shared between cpu and gpu. both model containers run concurrently.
 
 ## latency targets
 

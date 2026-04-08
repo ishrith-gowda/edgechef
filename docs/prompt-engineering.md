@@ -38,7 +38,7 @@ This document details the prompt engineering approach for EdgeChef's cooking ass
 
 ## System Prompt Structure
 
-The system prompt (`configs/prompts/system_prompt.txt`) defines:
+The system prompt (`configs/prompts/system_v1.txt`) defines:
 
 1. **Role**: "EdgeChef, a real-time cooking assistant with visual awareness"
 2. **Capabilities**: Receives timestamped captions, knows recipe context
@@ -98,7 +98,7 @@ The user prompt (`configs/prompts/user_prompt_template.txt`) combines:
 
 ### Class: `PromptBuilder`
 
-Located in: `src/edgechef/ui/prompt_builder.py`
+Located in: `src/edgechef/pipeline/prompt_builder.py`
 
 #### Responsibilities:
 1. Load prompt templates from disk
@@ -292,10 +292,12 @@ These bypass normal LLM generation for instant TTS output.
 
 ```
 configs/prompts/
-├── system_prompt.txt           # System role definition
-└── user_prompt_template.txt    # User prompt template with placeholders
+├── system_v1.txt               # System role definition
+├── user_prompt_template.txt    # User prompt template with placeholders
+├── context_v1.txt              # Context/observation formatting template
+└── compaction_v1.txt           # Buffer compaction prompt
 
-src/edgechef/ui/
+src/edgechef/pipeline/
 └── prompt_builder.py           # PromptBuilder class
 
 tests/unit/

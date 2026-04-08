@@ -33,7 +33,7 @@ all research, literature reviews, methodology notes, and experiment results.
 
 ### next steps
 
-- [ ] benchmark nanovlm vs llava-tiny on cooking images
+- [x] vlm selection: moondream2 @ 2024-05-20 chosen (compatible with dustynv/transformers:r36.2.0, ~4gb fp16)
 - [ ] profile memory usage on jetson
 - [ ] collect hazard detection training data
 

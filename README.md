@@ -32,11 +32,11 @@ ruff check src/
 ```
 webcam (shared input)
     ├── cv detector (tensorrt, ~20ms) ──→ immediate alerts
-    └── vlm captioner (~500ms-1s) ──→ caption
+    └── vlm captioner (moondream2, ~500ms-1s) ──→ caption
                                           │
                         rolling context buffer (last 30 captions)
                                           │
-                                    llm (tensorrt-llm) ──→ guidance + tts
+                               llm (ollama/qwen2.5:1.5b) ──→ guidance + tts
 ```
 
 ## documentation
