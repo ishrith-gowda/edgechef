@@ -69,6 +69,20 @@ class PromptBuilder:
         if self._current_step < max_step:
             self._current_step += 1
 
+    def recipe_state(self) -> dict:
+        """return current recipe progress for the UI."""
+        if self._recipe is None:
+            return {}
+        steps = self._recipe.get("steps", [])
+        return {
+            "name": self._recipe.get("name", ""),
+            "current_step": self._current_step,
+            "total_steps": len(steps),
+            "current_step_description": next(
+                (s["instruction"] for s in steps if s["number"] == self._current_step), ""
+            ),
+        }
+
     # ------------------------------------------------------------------
     # prompt assembly
     # ------------------------------------------------------------------

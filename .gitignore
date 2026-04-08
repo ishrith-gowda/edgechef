@@ -67,8 +67,11 @@ Thumbs.db
 
 # project specific
 models/*.engine
-models/*.onnx
 models/*.pt
+models/*.safetensors
+models/*.bin
+models/*.gguf
+models/*.ggml
 data/raw/
 data/processed/
 logs/

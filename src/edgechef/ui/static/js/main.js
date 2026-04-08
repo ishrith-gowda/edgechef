@@ -31,6 +31,18 @@
     el.classList.add("updating");
   }
 
+  // ---- recipe card ----
+
+  function updateRecipeCard(recipe) {
+    if (!recipe || !recipe.name) return;
+    var el = document.getElementById("recipe-info");
+    if (!el) return;
+    el.innerHTML =
+      "<strong>" + recipe.name + "</strong><br>" +
+      "Step " + recipe.current_step + " / " + recipe.total_steps + ": " +
+      recipe.current_step_description;
+  }
+
   // ---- alert management ----
 
   var ALERT_MAP = {
@@ -97,6 +109,7 @@
         if (d.latest_caption && d.latest_caption !== captionEl.textContent) {
           captionEl.textContent = d.latest_caption;
         }
+        if (d.recipe) updateRecipeCard(d.recipe);
         if (typeof d.is_muted !== "undefined") {
           _isMuted = d.is_muted;
           muteIcon.textContent = _isMuted ? "\ud83d\udd07" : "\ud83d\udd0a";
@@ -129,6 +142,16 @@
         else if (lower.indexOf("boil") !== -1) showAlertTimed("boilover", d.text);
         else showAlertTimed("burn", d.text);
       }
+    });
+
+    es.addEventListener("recipe", function (e) {
+      var d = JSON.parse(e.data);
+      updateRecipeCard(d);
+    });
+
+    es.addEventListener("alert", function (e) {
+      var d = JSON.parse(e.data);
+      showAlertTimed(d.type, d.message);
     });
 
     es.addEventListener("caption", function (e) {

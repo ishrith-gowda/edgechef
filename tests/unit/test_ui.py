@@ -22,6 +22,7 @@ from edgechef.audio.tts import NullTTS
 class _PipelineState:
     latest_caption: str = ""
     latest_guidance: str = ""
+    latest_alert: object = None
     caption_latency_ms: float = 0.0
     llm_latency_ms: float = 0.0
     frame_count: int = 0
@@ -84,6 +85,7 @@ def _make_pipeline_stub() -> MagicMock:
     stub._guidance_callbacks = []
     stub._caption_callbacks = []
     stub._prompt_builder = MagicMock()
+    stub._prompt_builder.recipe_state.return_value = {}
     stub.add_guidance_callback = lambda cb: stub._guidance_callbacks.append(cb)
     stub.add_caption_callback = lambda cb: stub._caption_callbacks.append(cb)
     return stub

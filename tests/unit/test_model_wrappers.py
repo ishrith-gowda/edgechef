@@ -65,7 +65,7 @@ def _vlm_config(**overrides: object) -> VLMConfig:
 def _llm_config(**overrides: object) -> LLMConfig:
     defaults: dict = {
         "name": "llama-3.2-3b-int4",
-        "container": "nvcr.io/nvidia/tensorrt-llm:latest",
+        "container": "dustynv/tensorrt_llm:0.12-r36.4.0",
         "container_command": [
             "python3",
             "-m",
@@ -195,7 +195,7 @@ class TestLLMDockerCommand:
 
         assert "docker" in command[0]
         assert command[1:5] == ["run", "--rm", "--gpus", "all"]
-        assert "nvcr.io/nvidia/tensorrt-llm:latest" in command
+        assert "dustynv/tensorrt_llm:0.12-r36.4.0" in command
         assert any("hello world" in part for part in command)
         assert any("/workspace/llm_output.json" in part for part in command)
 

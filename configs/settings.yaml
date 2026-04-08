@@ -27,18 +27,19 @@ models:
       - --output
       - "{output_json}"
   llm:
-    name: llama-3.2-3b-int4
-    container: nvcr.io/nvidia/tensorrt-llm:latest
+    name: qwen2.5-1.5b-int4
+    container: dustynv/tensorrt_llm:0.12-r36.4.0
     max_tokens: 150
     temperature: 0.7
     container_command:
       - python3
-      - -m
-      - tensorrt_llm.inference
-      - --prompt
-      - "{prompt}"
-      - --output
-      - "{output_json}"
+      - -c
+      - |
+        import json
+        from tensorrt_llm.hlapi import LLM, SamplingParams
+        llm = LLM(model='/models/qwen2.5-1.5b-int4')
+        out = llm.generate(["{prompt}"], SamplingParams(max_tokens=150))
+        json.dump({"text": out[0].outputs[0].text}, open("{output_json}", "w"))
   cv:
     name: hazard-detector
     engine_path: models/hazard_detector.engine
@@ -65,7 +66,7 @@ tts:
 # server settings
 server:
   host: 0.0.0.0
-  port: 8000
+  port: 8080
   reload: false
 
 # logging
