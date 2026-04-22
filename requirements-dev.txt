@@ -9,7 +9,7 @@ pytest-timeout>=2.3.0
 
 # linting and formatting
 ruff>=0.4.4
-mypy>=1.10.0
+mypy>=1.20.2
 pyright>=1.1.360
 
 # pre-commit
