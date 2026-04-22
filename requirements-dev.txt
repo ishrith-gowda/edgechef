@@ -31,5 +31,5 @@ memory-profiler>=0.61.0
 py-spy>=0.3.14
 
 # security
-bandit>=1.7.8
+bandit>=1.9.4
 pip-audit>=2.7.2
